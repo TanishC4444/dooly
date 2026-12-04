@@ -529,6 +529,11 @@ if __name__ == "__main__":
                 # overhead and memcpy records are the bulk of the file and are
                 # never read by HierarchicalTraceParser.
                 _KEEP = {"cpu_op", "kernel", "user_annotation"}
+                # The strict guard needs device copies as well as compute.
+                # Do not discard those records before the parser sees them.
+                from doolyprof.profiler.execution import enabled as execution_fingerprint_enabled
+                if execution_fingerprint_enabled():
+                    _KEEP.update({"gpu_memcpy", "gpu_memset"})
                 _n_all = len(data.get("traceEvents", []))
                 # Driver-API launches (Triton) carry no External id; link them
                 # to their enclosing CPU event while launch records still exist.

@@ -91,6 +91,38 @@ commands need a compatible Python/PyTorch installation only.
 
 ## Limits and rollout
 
+### Native measurement confirmation
+
+After both matrices pass, run:
+
+```bash
+git pull --ff-only origin execution-fingerprint
+"$HOME/.venvs/dooly-vllm-0310/bin/python" \
+  doolyprof/tests/native_execution_integration.py --gpu 0
+```
+
+Choose an idle physical GPU. The runner creates a new timestamped output folder
+and database, generates a real Qwen2.5-0.5B-Instruct model trace, resolves its
+`_C::silu_and_mul` and `_C::rms_norm` operations with the native resolver, and
+uses the native profiler to measure them. It does not update the Python
+environment or existing databases. The installed vLLM must support this checkout's
+native profiler; an import/tracing failure is a failed preflight, not validation.
+
+Five stages: baseline (both measured), identical repeat (neither measured),
+controlled input clone inside the SiLU timed callable (only SiLU measured), copy
+repeat (neither measured), and restored callable (neither measured). Each stage
+captures two warmed, stable GPU probes of the actual callable; the fingerprint
+comes from those traces, not a hand-edited record. The same wrapper is used in
+actual native profiling. The test verifies positive finite new timing rows and
+run IDs, unchanged earlier rows/control signatures, engine/device equality,
+and signature restoration. Clone output equivalence is checked at the probe.
+
+This is a native trace/resolver/raw-op profiler/database integration test of two
+model-derived operations. It does not inject into the model's original trace,
+test Attention's module replay, or establish whole-model/export/simulator
+compatibility. `report.json` and `native.log` are retained, including on failure.
+Optional `--trace PATH --model MODEL` reuses an existing matching model trace.
+
 - Use repeated, warmed-up calls. The guard does not perform additional warm-up
   or automatically prove stability of arbitrary existing model traces. The
   matrix checks stability in independent processes before rollout.
