@@ -107,6 +107,12 @@ and database, generates a real Qwen2.5-0.5B-Instruct model trace, resolves its
 uses the native profiler to measure them. It does not update the Python
 environment or existing databases. The installed vLLM must support this checkout's
 native profiler; an import/tracing failure is a failed preflight, not validation.
+The runner applies Dooly's existing idle-GPU preflight, requests a 512-token engine
+context, and caps the tracing engine at 80% GPU memory. This avoids requesting the
+model's full 32K context for a short test. Override with `--trace-max-model-len`
+and `--gpu-memory-cap` if necessary. Other running jobs must finish or a different
+idle GPU must be selected; the runner does not stop them. The general tracer
+retains its original context default unless `--max-model-len` is supplied.
 
 Five stages: baseline (both measured), identical repeat (neither measured),
 controlled input clone inside the SiLU timed callable (only SiLU measured), copy

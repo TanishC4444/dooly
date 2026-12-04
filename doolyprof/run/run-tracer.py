@@ -33,6 +33,8 @@ parser.add_argument("--dtype", type=str, default="bfloat16", help="Model dtype")
 parser.add_argument("--prompts", type=str, default="Hello, how are you? I am fine, and ", help="Prompt to run")
 parser.add_argument("--batch-size", type=int, default=5, help="Requested number of identical prompts in the traced generate() call; raised to the nearest value whose NUM_REQS / cu_seqlens / NUM_TOKS avoid the taint registry (see choose_trace_batch_size)")
 parser.add_argument("--max-tokens", type=int, default=1, help="Max tokens to generate")
+parser.add_argument("--max-model-len", type=int, default=None,
+                    help="Optional engine context-length cap for small tracing runs; model configuration is unchanged")
 parser.add_argument("--trace_dir", type=str, default="./vllm_traces_tp", help="Directory to save trace")
 parser.add_argument("--gpu", type=int, default=0, help="GPU device index to use")
 parser.add_argument("--attention-backend", type=str, default="FLASH_ATTN", help="Attention backend (FLASHINFER, FLASH_ATTN, XFORMERS)")
@@ -47,6 +49,8 @@ parser.add_argument("--gpu-memory-cap", type=float, default=0.9,
                          "request count avoids every config value (the tracer says so).")
 parser.add_argument("--kv-cache-dtype", type=str, default="auto", help="vLLM KV-cache dtype literal (auto, fp8, fp8_e4m3, fp8_e5m2, ...); recorded in each attention module's state hash")
 args = parser.parse_args()
+if args.max_model_len is not None and args.max_model_len < 1:
+    parser.error("--max-model-len must be positive")
 
 import torch
 import torch.profiler
@@ -331,7 +335,8 @@ if __name__ == "__main__":
     print(f"[Tracer] Tracing {args.model} with fake TP={FAKE_TP}")
 
     # Auto-detect max_model_len from model config, capped at 32768 to avoid OOM
-    max_model_len = min(get_max_model_len(args.model), 32768)
+    max_model_len = min(get_max_model_len(args.model), args.max_model_len or 32768)
+    print(f"[Tracer] Engine max_model_len={max_model_len}")
 
     try:
         # Apply debug patches before LLM init

@@ -173,18 +173,31 @@ def stage(a, root, trace, label, add_copy):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
-    p.add_argument("--gpu", default="0", help="Physical GPU index; this test uses only one GPU")
+    p.add_argument("--gpu", type=int, default=0, help="Idle physical GPU index; this test uses only one GPU")
+    p.add_argument("--trace-max-model-len", type=int, default=512,
+                   help="Engine context limit for generating this short smoke-test trace")
+    p.add_argument("--gpu-memory-cap", type=float, default=0.8,
+                   help="Maximum GPU fraction used by the short-lived tracing engine")
     p.add_argument("--out", type=Path)
     p.add_argument("--trace", type=Path, help="Optional existing real-model trace instead of generating one")
     a = p.parse_args()
+    if a.trace_max_model_len < 1 or not 0 < a.gpu_memory_cap < 1:
+        p.error("Context limit must be positive and memory cap must be between 0 and 1")
     root = a.out or Path.home() / ("dooly-native-fingerprint-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"))
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=False)
-    os.environ["CUDA_VISIBLE_DEVICES"] = a.gpu
+    os.environ["CUDA_VISIBLE_DEVICES"] = str(a.gpu)
     os.environ["DOOLY_EXECUTION_FINGERPRINT"] = "1"
     checks = []
     try:
         with (root / "native.log").open("w", buffering=1) as log, redirect_stdout(log), redirect_stderr(log):
+            from doolyprof.profiler.utils.gpu_memory import free_gpus
+            availability = free_gpus()
+            if availability is not None:
+                idle, busy = availability
+                if a.gpu not in idle:
+                    raise RuntimeError(f"GPU {a.gpu} is not idle: {busy.get(a.gpu, 'unavailable')}. "
+                                       f"Idle physical GPUs: {idle}. Choose --gpu from that list.")
             import torch
             if not torch.cuda.is_available():
                 raise RuntimeError("CUDA unavailable in the selected Python environment")
@@ -194,7 +207,8 @@ def main():
                 folder.mkdir()
                 command = [sys.executable, "-m", "doolyprof.run.run-tracer", "--model", a.model,
                            "--dtype", "bfloat16", "--batch-size", "1", "--max-tokens", "1",
-                           "--gpu", a.gpu, "--gpu-memory-cap", "0.5", "--attention-backend", "FLASH_ATTN",
+                           "--gpu", str(a.gpu), "--gpu-memory-cap", str(a.gpu_memory_cap),
+                           "--max-model-len", str(a.trace_max_model_len), "--attention-backend", "FLASH_ATTN",
                            "--flash-attn-version", "2", "--trace_dir", str(folder)]
                 subprocess.run(command, cwd=str(Path(__file__).resolve().parents[2]),
                                stdout=log, stderr=log, check=True)
@@ -244,6 +258,9 @@ def main():
         write(root / "report.json", {"pass": False, "checks": checks, "error": repr(exc),
                                     "traceback": traceback.format_exc()})
         print(f"FAIL: {exc}\nReport: {root / 'report.json'}\nLog: {root / 'native.log'}")
+        logfile = root / "native.log"
+        if logfile.exists():
+            print("\nLast log lines:\n" + "\n".join(logfile.read_text(errors="replace").splitlines()[-40:]))
         raise SystemExit(1)
     print("PASS: baseline measured; identical run reused; internal copy remeasured; copy repeat reused; restored execution reused.")
     print(f"Report: {root / 'report.json'}\nLog: {root / 'native.log'}")
