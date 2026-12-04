@@ -514,6 +514,7 @@ class TraceParser:
                 state_hash,
                 info.dtype,
                 info.input_dtypes(),
+                info.execution_key(),
             )
 
             # dictionary of lists that group module infos by signature
@@ -527,6 +528,7 @@ class TraceParser:
             _state_hash,
             _dtype,
             _input_dtypes,
+            _execution_key,
         ), infos in groups.items():
             # use the first info as template since all have same signature
             template = infos[0]
@@ -559,6 +561,7 @@ class TraceParser:
                 instance_anchors=[i.hierarchy.anchor for i in infos
                                   if i.hierarchy is not None and i.hierarchy.anchor is not None],
                 launch_spec=template.launch_spec,
+                execution_fingerprint=template.execution_fingerprint,
             )
 
             # Add module_info to anchor event

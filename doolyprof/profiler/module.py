@@ -53,6 +53,25 @@ class ModuleInfo:
     # For a Triton launch scope (tracer/triton_launch.py): how to launch the
     # kernel again from the generated tensor inputs (profiler/utils/triton_replay.py).
     launch_spec: Optional[dict] = None
+    # Optional, exact-probe execution guard. Not module configuration. Populated
+    # before trace deduplication; survives resolver IPC and JSON serialization.
+    execution_fingerprint: Optional[dict] = None
+
+    def execution_key(self) -> Tuple:
+        from doolyprof.profiler.execution import enabled, for_module, canonical_json
+        # Collectives use the separate communication profiler, not this guard.
+        if self.is_collective_op:
+            return ()
+        if self.execution_fingerprint is None:
+            if not enabled():
+                return ()
+            self.execution_fingerprint = for_module(self)
+        record = dict(self.execution_fingerprint)
+        recorded_hash = record.pop("sha256", None)
+        digest = hashlib.sha256(canonical_json(record).encode()).hexdigest()
+        if record.get("schema_version") != 1 or recorded_hash != digest:
+            raise ValueError("Invalid execution fingerprint record")
+        return ("execution-v1", digest)
 
     # Convenience properties for accessing hierarchy info
     @property
@@ -89,6 +108,9 @@ class ModuleInfo:
             'call_chain': self.call_chain,
             'backend': self.backend,
             'dtype': self.dtype,
+            'is_module': self.is_module,
+            'state_hash': self.state_hash,
+            'execution_fingerprint': self.execution_fingerprint,
         }
 
         return result
@@ -112,6 +134,9 @@ class ModuleInfo:
             call_chain=data.get('call_chain', []),
             backend=data.get('backend', ''),
             dtype=data.get('dtype', ''),
+            is_module=data.get('is_module', False),
+            state_hash=data.get('state_hash', ''),
+            execution_fingerprint=data.get('execution_fingerprint'),
         )
 
     def _semantic_params_list(self) -> List[Dict[str, Any]]:
@@ -373,6 +398,12 @@ class ModuleComparator:
             module.dtype or "",
             module.input_dtypes(),
         )
+        # Legacy signatures remain byte-identical unless strict execution
+        # checking is requested. Probe shape and symbols live in a separate
+        # execution namespace, never substituted for module configuration.
+        execution_key = module.execution_key()
+        if execution_key:
+            parts += (execution_key,)
         return parts
 
     def _hash_signature(self, signature: Tuple) -> str:
@@ -449,6 +480,10 @@ class ModuleComparator:
                 sig_hash = self._hash_signature(signature)
                 sig_json = json.dumps(signature + (self._descendant_signature(module),),
                                       sort_keys=True, default=str)
+                if module.execution_fingerprint is not None:
+                    sig_json = json.dumps(signature + (self._descendant_signature(module),
+                                          {"execution": module.execution_fingerprint}),
+                                          sort_keys=True, default=str)
 
                 # print(f"Model Name: {model_name}, Module Name: {module.module_name}, Hash: {sig_hash[:16]}...")
 
