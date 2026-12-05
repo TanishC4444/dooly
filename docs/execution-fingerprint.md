@@ -152,3 +152,66 @@ Optional `--trace PATH --model MODEL` reuses an existing matching model trace.
 - Strict mode is not yet an end-to-end simulator compatibility guarantee. It
   should remain opt-in until profile export/import and downstream consumers of
   additional signature fields have been validated.
+
+## Code walkthrough and wider regression gate
+
+1. `parser.py` links each GPU launch to its CPU operation using existing External
+   IDs and builds the operation hierarchy. Strict mode retains memcpy/memset.
+2. `execution.for_module()` chooses the callable's timed boundary and records its
+   probe inputs. `describe_execution()` walks only that boundary's descendants,
+   orders device work per stream, canonicalizes the stream sequences, and hashes
+   the description. GPU wall-clock overlap is not ownership.
+3. `ModuleInfo.execution_key()` computes or validates the record. Its return value
+   is `("execution-v1", digest)`. A saved strict record stays strict after JSON/IPC
+   even if a receiving process has the environment switch off; switching off does
+   not discard evidence already attached to a record. Fresh unguarded records
+   retain the original five-field semantic signature when the feature is off.
+4. `TraceParser._deduplicate_module_infos()` adds this key before grouping calls.
+   `ModuleComparator._module_signature()` adds it to the final DB identity.
+   Neither replaces state/configuration hashes. The comparator still requires
+   matching device and engine labels and respects overwrite mode.
+5. The profiler performs its existing sweep for scheduled signatures. This patch
+   does not fingerprint every swept workload or prove numerical correctness.
+
+The wider CUDA gate covers linear, layer norm, SiLU, softmax, sum, concatenation
+and gather: BF16/FP32, tokens 1/32/512, contiguous/strided input, baseline/outside
+noise/internal copy/internal cast, in three independent processes (1,008 traces).
+It checks output agreement and input preservation, production-parser vs offline
+attribution agreement, cross-process fingerprint stability, strict DB scheduling,
+and feature-off legacy reuse. Independent processes use different random input
+values. Kernels that change with values may legitimately fail stability: inspect
+that evidence instead of automatically weakening the fingerprint.
+
+```bash
+cd "$HOME/dooly-execution-fingerprint"
+git pull --ff-only origin execution-fingerprint
+DOOLY_PY="$HOME/.venvs/dooly-vllm-0310/bin/python"
+"$DOOLY_PY" -m unittest \
+  doolyprof.tests.execution_fingerprint_test \
+  doolyprof.tests.execution_noninterference_test \
+  doolyprof.tests.execution_broad_check_test \
+  doolyprof.tests.native_execution_integration_test \
+  doolyprof.tests.rope_timing_reuse_test \
+  doolyprof.tests.theta_final_check_test -v
+# Select an idle physical GPU; no model download or environment changes.
+"$DOOLY_PY" doolyprof/tests/execution_broad_check.py --gpu 0
+# Existing upstream tests, in the vLLM environment (requires pytest).
+"$DOOLY_PY" -m pytest doolyprof/tests/signature_fields_test.py \
+  doolyprof/tests/taint_parse_test.py -q
+```
+
+The broad runner writes a fresh `~/dooly-broad-*` folder with per-process logs,
+all traces, fingerprint records and `report.json`. Missing/failed processes,
+missing cases, unstable fingerprints or wrong reuse decisions fail the report.
+Reanalyze saved evidence without GPU collection using `--analyze-only --out DIR`.
+It uses temporary databases, never the user's profiling DB. Native completed
+measurement/reuse is still covered by `native_execution_integration.py` separately.
+This matrix does not validate Attention module replay, full-model retracing,
+compile/CUDAGraph behavior, cross-stream dependencies, export or simulators.
+
+Local review validation: 42 focused CPU contracts pass. A separate attempt at the
+existing signature/taint suites produced 24 passes and two failures without vLLM:
+cache-dtype canonicalization and resolver import. Those files and the state-hash
+implementation are unchanged from the local base. Server validation of those
+existing suites and the new 1,008-case CUDA gate remains pending. CI runs only the
+focused CPU contracts on Python 3.10/3.12; CUDA success is never inferred from CI.

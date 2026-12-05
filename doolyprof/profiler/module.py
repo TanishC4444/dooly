@@ -367,7 +367,7 @@ class ModuleComparator:
         #           + dtype (derived from the op's own traced inputs)
         #           + every input's dtype (ModuleInfo.input_dtypes).
         #
-        # Deliberately NOT hashed: the ops executed under the anchor
+        # In legacy mode, deliberately NOT hashed: the ops executed under the anchor
         # (descendants) and GPU kernel names. Both describe how the
         # engine happened to execute this instance, not what it computes:
         # the descendant list differed between instances of one layer class
@@ -377,7 +377,8 @@ class ModuleComparator:
         # the descendant list never separated two anchors that agreed on the
         # first four hashed fields, except the attention backend, which the
         # state hash now carries explicitly. The descendants are still written
-        # to signature_json (6th element) for inspection.
+        # to signature_json for inspection. The opt-in execution key below adds
+        # observed GPU work and exact probe metadata in a separate namespace.
         if module.is_module or module.launch_spec:
             # a Triton launch scope hashes its own fixed arguments: one kernel
             # launched with different constexprs (Kimi-K3's attention residual
