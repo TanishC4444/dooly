@@ -108,9 +108,15 @@ uses the native profiler to measure them. It does not update the Python
 environment or existing databases. The installed vLLM must support this checkout's
 native profiler; an import/tracing failure is a failed preflight, not validation.
 The runner applies Dooly's existing idle-GPU preflight, requests a 512-token engine
-context, and caps the tracing engine at 80% GPU memory. This avoids requesting the
-model's full 32K context for a short test. Override with `--trace-max-model-len`
-and `--gpu-memory-cap` if necessary. Other running jobs must finish or a different
+context and an explicit 256 MiB KV cache. The manual KV budget uses vLLM's supported
+`kv_cache_memory_bytes` path, which still runs the model warm-up but skips the
+automatic free-memory-delta estimate and its consistency assertion. No assertion
+is patched or removed. vLLM ignores `gpu_memory_utilization` for KV sizing when
+this manual budget is provided. The 80% engine cap remains supplied for other
+startup checks. This avoids requesting the model's full 32K context for a short
+test. Override with `--trace-max-model-len`, `--trace-kv-cache-mib`, and
+`--gpu-memory-cap` if necessary; the 256 MiB default targets the default small
+Qwen model, not arbitrary larger models. Other running jobs must finish or a different
 idle GPU must be selected; the runner does not stop them. The general tracer
 retains its original context default unless `--max-model-len` is supplied.
 

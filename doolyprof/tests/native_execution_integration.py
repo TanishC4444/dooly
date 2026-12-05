@@ -178,11 +178,13 @@ def main():
                    help="Engine context limit for generating this short smoke-test trace")
     p.add_argument("--gpu-memory-cap", type=float, default=0.8,
                    help="Maximum GPU fraction used by the short-lived tracing engine")
+    p.add_argument("--trace-kv-cache-mib", type=int, default=256,
+                   help="Explicit per-GPU tracing KV budget in MiB; avoids automatic free-memory estimation")
     p.add_argument("--out", type=Path)
     p.add_argument("--trace", type=Path, help="Optional existing real-model trace instead of generating one")
     a = p.parse_args()
-    if a.trace_max_model_len < 1 or not 0 < a.gpu_memory_cap < 1:
-        p.error("Context limit must be positive and memory cap must be between 0 and 1")
+    if a.trace_max_model_len < 1 or a.trace_kv_cache_mib < 1 or not 0 < a.gpu_memory_cap < 1:
+        p.error("Context/KV limits must be positive and memory cap must be between 0 and 1")
     root = a.out or Path.home() / ("dooly-native-fingerprint-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"))
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=False)
@@ -208,6 +210,7 @@ def main():
                 command = [sys.executable, "-m", "doolyprof.run.run-tracer", "--model", a.model,
                            "--dtype", "bfloat16", "--batch-size", "1", "--max-tokens", "1",
                            "--gpu", str(a.gpu), "--gpu-memory-cap", str(a.gpu_memory_cap),
+                           "--kv-cache-memory-bytes", str(a.trace_kv_cache_mib * 1024 * 1024),
                            "--max-model-len", str(a.trace_max_model_len), "--attention-backend", "FLASH_ATTN",
                            "--flash-attn-version", "2", "--trace_dir", str(folder)]
                 subprocess.run(command, cwd=str(Path(__file__).resolve().parents[2]),

@@ -48,9 +48,13 @@ parser.add_argument("--gpu-memory-cap", type=float, default=0.9,
                          "Raise it when the KV cache left after the weights cannot hold a trace batch whose "
                          "request count avoids every config value (the tracer says so).")
 parser.add_argument("--kv-cache-dtype", type=str, default="auto", help="vLLM KV-cache dtype literal (auto, fp8, fp8_e4m3, fp8_e5m2, ...); recorded in each attention module's state hash")
+parser.add_argument("--kv-cache-memory-bytes", type=int, default=None,
+                    help="Explicit per-GPU KV allocation; uses vLLM's supported manual cache sizing instead of automatic estimation")
 args = parser.parse_args()
 if args.max_model_len is not None and args.max_model_len < 1:
     parser.error("--max-model-len must be positive")
+if args.kv_cache_memory_bytes is not None and args.kv_cache_memory_bytes < 1:
+    parser.error("--kv-cache-memory-bytes must be positive")
 
 import torch
 import torch.profiler
@@ -383,6 +387,12 @@ if __name__ == "__main__":
         )
         if args.attention_backend == "FLASH_ATTN":
             llm_kwargs["attention_config"] = {"flash_attn_version": args.flash_attn_version}
+        if args.kv_cache_memory_bytes is not None:
+            from vllm.engine.arg_utils import EngineArgs
+            if "kv_cache_memory_bytes" not in getattr(EngineArgs, "__dataclass_fields__", {}):
+                raise RuntimeError("Installed vLLM lacks the requested manual KV-cache budget")
+            llm_kwargs["kv_cache_memory_bytes"] = args.kv_cache_memory_bytes
+            print(f"[Tracer] Explicit KV-cache budget: {args.kv_cache_memory_bytes} bytes per GPU")
         if args.quantization:
             llm_kwargs["quantization"] = args.quantization
         from doolyprof.profiler.utils.fake_tp import get_fake_ep
