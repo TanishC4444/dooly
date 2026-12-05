@@ -70,3 +70,31 @@ that metadata retain all timing screens and comparisons but are conservatively
 marked diagnostic-only; this does not erase the measurements or require a rerun
 to inspect them. Corrupt results and missing/duplicate process repeats prevent
 collection from being reported complete.
+
+## Final paired theta check
+
+```bash
+python doolyprof/tests/theta_final_check.py
+```
+
+Automatically selects an idle physical GPU (or `--gpu N`). Tests six fixed
+capacity/token combinations in three processes. Within each process and
+configuration, interleaved ABBA/BAAB blocks compare theta 1e4 versus 1e6; AC/CA
+blocks compare two independently allocated theta-1e4 tables to quantify
+same-theta noise. One second of workload warm-up precedes 60 paired blocks.
+Each measurement is a 100-call CUDA graph replay, with Q/K reset outside timing.
+Tables are constructed before capture. Full paired samples and warmed device
+traces are retained in a fresh `dooly-theta-final-*` directory.
+
+Each process must pass for both the theta comparison and identical-theta control:
+the block-bootstrap 95% median-delta interval and 95th-percentile absolute paired
+delta must fall inside max(5% of baseline, 1 microsecond). Six consecutive blocks
+are resampled as a group; graph calls are not treated as independent processes.
+All three variants must expose the same device work and produce finite outputs.
+
+The final verdict is either `THETA TIMING REUSE SUPPORTED IN TESTED SCOPE` or
+`KEEP THETA IN TIMING KEY`. A failure or noisy result defaults to keeping the key;
+no further rerun is required for that conservative decision. Even a pass is
+limited to this build/GPU, BF16 cache, contiguous layout, head size 128, the two
+theta values, and the six capacity/token configurations. It is not proof for all
+theta values or a production hash-policy change.
