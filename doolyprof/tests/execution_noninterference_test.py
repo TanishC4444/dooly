@@ -24,7 +24,9 @@ class NoninterferenceTest(unittest.TestCase):
     def test_disabled_matches_explicit_legacy_signature(self):
         cmp = ModuleComparator()
         with patch.dict(os.environ, {"DOOLY_EXECUTION_FINGERPRINT": "0"}):
-            for op in ("aten::mm", "aten::sum", "aten::softmax", "custom::attention"):
+            for op in ("aten::mm", "aten::sum", "aten::softmax", "custom::attention",
+                       "aten::linear", "aten::layer_norm", "aten::silu", "aten::cat",
+                       "aten::gather", "aten::add", "custom::rope", "custom::rms_norm"):
                 for dtype in ("float16", "bfloat16", "float32"):
                     for tokens in (1, 32, 512):
                         with self.subTest(op=op, dtype=dtype, tokens=tokens):
