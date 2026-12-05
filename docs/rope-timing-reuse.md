@@ -56,3 +56,17 @@ implementation/device, precision, layout and workload domain. Preserve each
 semantic signature and its original configuration. A theta/table change must
 never substitute numerical outputs or globally waive remeasurement. No such
 production alias is implemented by this experiment.
+
+## Recover a report without collecting again
+
+```bash
+python doolyprof/tests/rope_timing_reuse.py --analyze-only --out /path/to/existing/run
+```
+
+This launches no GPU workers and does not require idle hardware. Only complete
+per-process result filenames (`vVERSION-rN.json`) are read as rows; individual
+trace objects are excluded. New runs save isolation metadata. Older runs without
+that metadata retain all timing screens and comparisons but are conservatively
+marked diagnostic-only; this does not erase the measurements or require a rerun
+to inspect them. Corrupt results and missing/duplicate process repeats prevent
+collection from being reported complete.

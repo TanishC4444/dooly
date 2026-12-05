@@ -1,6 +1,9 @@
 """CPU checks for conservative RoPE latency-sharing screening."""
 import unittest
-from doolyprof.tests.rope_timing_reuse import assess
+import json
+from pathlib import Path
+import tempfile
+from doolyprof.tests.rope_timing_reuse import assess, result_files, read_results
 
 
 def rows(times, kernel="rope"):
@@ -9,6 +12,24 @@ def rows(times, kernel="rope"):
 
 
 class ReuseScreenTest(unittest.TestCase):
+    def test_reader_excludes_trace_and_metadata_objects(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            row = dict(version="0.31.0", theta=10000, capacity=32768, tokens=1, repeat=0, status="ok")
+            (root / "v0.31.0-r0.json").write_text(json.dumps([row]))
+            (root / "v0.31.0-r0-theta10000-cap32768-t1.trace.json").write_text('{"traceEvents": []}')
+            (root / "run_metadata.json").write_text('{"clean_start": true}')
+            self.assertEqual([p.name for p in result_files(root)], ["v0.31.0-r0.json"])
+            self.assertEqual(read_results(root), ([row], []))
+
+    def test_invalid_process_result_is_reported_without_string_iteration(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "v0.31.0-r0.json").write_text('{"unexpected": "object"}')
+            values, errors = read_results(root)
+            self.assertEqual(values, [])
+            self.assertEqual(len(errors), 1)
+
     def test_same_time_and_device_work_is_candidate(self):
         self.assertTrue(assess(rows([10, 10.1, 10.2]), rows([10.1, 10.2, 10.3]))["candidate"])
 

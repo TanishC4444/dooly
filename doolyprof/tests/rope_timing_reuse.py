@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import statistics
 import subprocess
 import sys
@@ -132,12 +133,35 @@ def assess(left, right):
             "output_sample_changed": left[0]["output_sample"] != right[0]["output_sample"]}
 
 
+RESULT_NAME = re.compile(r"v(?P<version>.+)-r[0-9]+[.]json")
+
+
+def result_files(folder):
+    return sorted(p for p in folder.iterdir() if p.is_file() and RESULT_NAME.fullmatch(p.name))
+
+
+def read_results(folder):
+    rows, errors = [], []
+    for file in result_files(folder):
+        try:
+            values = json.loads(file.read_text())
+            if not isinstance(values, list) or not all(isinstance(r, dict) for r in values):
+                raise ValueError("Expected a list of result-row objects")
+            if any(not {"version", "theta", "capacity", "tokens", "repeat", "status"}.issubset(r) for r in values):
+                raise ValueError("Result row is missing required fields")
+            rows.extend(values)
+        except (ValueError, OSError) as exc:
+            errors.append(f"{file.name}: {exc}")
+    return rows, errors
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--gpu", type=int, default=1)
     p.add_argument("--historical", action="store_true")
     p.add_argument("--allow-shared", action="store_true", help="Collect diagnostics; never endorse timing sharing")
     p.add_argument("--out", type=Path)
+    p.add_argument("--analyze-only", action="store_true", help="Read existing results; launch no GPU workers")
     p.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--repeat", type=int, default=0, help=argparse.SUPPRESS)
     a = p.parse_args()
@@ -145,42 +169,61 @@ def main():
     if a.worker:
         worker(a)
         return
-    from doolyprof.profiler.utils.gpu_memory import free_gpus
-    availability = free_gpus()
-    initially_idle = availability is not None and a.gpu in availability[0]
-    if not initially_idle and not a.allow_shared:
-        raise SystemExit(f"Need an idle GPU for timing equivalence: {availability}. "
-                         "--allow-shared permits diagnostics only.")
-    out = a.out or Path.home() / ("dooly-rope-sharing-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"))
-    out = out.resolve()
-    out.mkdir(parents=True, exist_ok=False)
-    a.out = out
-    interpreters = {importlib.metadata.version("vllm"): Path(sys.executable)}
-    if a.historical:
-        for py in sorted((Path.home() / ".venvs").glob("*/bin/python")):
-            try:
-                r = subprocess.run([str(py), "-c", "import importlib.metadata; print(importlib.metadata.version('vllm'))"],
-                                   capture_output=True, text=True, timeout=15)
-                if r.returncode == 0 and r.stdout.strip() in ("0.20.2", "0.21.0"):
-                    interpreters.setdefault(r.stdout.strip(), py)
-            except (OSError, subprocess.TimeoutExpired):
-                pass
-        missing = {"0.20.2", "0.21.0"} - interpreters.keys()
-        if missing:
-            raise SystemExit(f"Historical environments missing: {sorted(missing)}")
-    failures = []
-    for version, py in sorted(interpreters.items()):
-        for repeat in range(3):
-            print(f"Collecting vLLM {version}, process {repeat + 1}/3", flush=True)
-            with (out / f"v{version}-r{repeat}.log").open("w") as log:
-                r = subprocess.run([str(py), str(Path(__file__).resolve()), "--worker", "--gpu", str(a.gpu),
-                                    "--repeat", str(repeat), "--out", str(out)], stdout=log, stderr=log)
-            if r.returncode:
-                failures.append(f"v{version}-r{repeat}")
+    if a.analyze_only:
+        if a.out is None or not a.out.is_dir():
+            p.error("--analyze-only requires --out pointing to an existing result directory")
+        out = a.out.resolve()
+        files = result_files(out)
+        if not files:
+            p.error("No per-process result files found (expected vVERSION-rN.json)")
+        interpreters = {RESULT_NAME.fullmatch(file.name).group("version"): None for file in files}
+        initially_idle = None
+        a.allow_shared = True
+        metadata = out / "run_metadata.json"
+        if metadata.exists():
+            saved = json.loads(metadata.read_text())
+            initially_idle = saved.get("clean_start")
+            a.allow_shared = saved.get("allow_shared", True)
+        else:
+            print("Original GPU-isolation metadata unavailable; reporting timing screens as diagnostic-only.")
+        failures = []
+    else:
+        from doolyprof.profiler.utils.gpu_memory import free_gpus
+        availability = free_gpus()
+        initially_idle = availability is not None and a.gpu in availability[0]
+        if not initially_idle and not a.allow_shared:
+            raise SystemExit(f"Need an idle GPU for timing equivalence: {availability}. "
+                             "--allow-shared permits diagnostics only.")
+        out = a.out or Path.home() / ("dooly-rope-sharing-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"))
+        out = out.resolve()
+        out.mkdir(parents=True, exist_ok=False)
+        a.out = out
+        interpreters = {importlib.metadata.version("vllm"): Path(sys.executable)}
+        if a.historical:
+            for py in sorted((Path.home() / ".venvs").glob("*/bin/python")):
+                try:
+                    r = subprocess.run([str(py), "-c", "import importlib.metadata; print(importlib.metadata.version('vllm'))"],
+                                       capture_output=True, text=True, timeout=15)
+                    if r.returncode == 0 and r.stdout.strip() in ("0.20.2", "0.21.0"):
+                        interpreters.setdefault(r.stdout.strip(), py)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            missing = {"0.20.2", "0.21.0"} - interpreters.keys()
+            if missing:
+                raise SystemExit(f"Historical environments missing: {sorted(missing)}")
+        write(out / "run_metadata.json", {"clean_start": initially_idle, "allow_shared": a.allow_shared})
+        failures = []
+        for version, py in sorted(interpreters.items()):
+            for repeat in range(3):
+                print(f"Collecting vLLM {version}, process {repeat + 1}/3", flush=True)
+                with (out / f"v{version}-r{repeat}.log").open("w") as log:
+                    r = subprocess.run([str(py), str(Path(__file__).resolve()), "--worker", "--gpu", str(a.gpu),
+                                        "--repeat", str(repeat), "--out", str(out)], stdout=log, stderr=log)
+                if r.returncode:
+                    failures.append(f"v{version}-r{repeat}")
     groups = defaultdict(list)
-    rows = []
-    for file in out.glob("v*-r*.json"):
-        rows.extend(json.loads(file.read_text()))
+    rows, read_errors = read_results(out)
+    failures.extend(read_errors)
     for row in rows:
         if row.get("status") == "ok" and row.get("finite"):
             groups[(row["version"], row["theta"], row["capacity"], row["tokens"])].append(row)
@@ -195,10 +238,11 @@ def main():
                                     **assess(groups[(version, theta, 32768, tokens)],
                                              groups[(version, theta, 131072, tokens)])))
     complete = not failures and len(rows) == 36 * len(interpreters) and all(
-        r.get("status") == "ok" and r.get("finite") for r in rows)
+        r.get("status") == "ok" and r.get("finite") for r in rows) and len(groups) == 12 * len(interpreters) and all(
+        sorted(r["repeat"] for r in values) == [0, 1, 2] for values in groups.values())
     for comparison in comparisons:
         comparison["timing_screen_pass"] = comparison["candidate"]
-        comparison["candidate"] = comparison["candidate"] and complete and initially_idle and not a.allow_shared
+        comparison["candidate"] = comparison["candidate"] and complete and bool(initially_idle) and not a.allow_shared
     report = {"collection_complete": complete, "failures": failures, "cases": len(rows),
               "clean_start": initially_idle, "diagnostic_only": a.allow_shared or not initially_idle,
               "comparisons": comparisons, "production_hashes_or_reuse_rules_changed": False,
@@ -211,7 +255,8 @@ def main():
     for version in sorted(interpreters):
         for factor in ("theta", "table_capacity"):
             pairs = [c for c in comparisons if c["version"] == version and c["factor"] == factor]
-            print(f"{version} {factor}: {sum(c['candidate'] for c in pairs)}/{len(pairs)} scoped candidates")
+            print(f"{version} {factor}: {sum(c['timing_screen_pass'] for c in pairs)}/{len(pairs)} timing screens pass; "
+                  f"{sum(c['candidate'] for c in pairs)}/{len(pairs)} scoped candidates")
     print("Semantic hashes preserved; automatic timing sharing is not enabled.")
     if not complete:
         raise SystemExit(1)
