@@ -56,6 +56,12 @@ class ModuleInfo:
     # Optional, exact-probe execution guard. Not module configuration. Populated
     # before trace deduplication; survives resolver IPC and JSON serialization.
     execution_fingerprint: Optional[dict] = None
+    theta_timing_record: Optional[dict] = None
+
+    def reuse_state_hash(self, semantic_state):
+        from doolyprof.profiler.theta_reuse import timing_state
+        self.execution_key()  # Populate/validate execution evidence first.
+        return timing_state(self, semantic_state)
 
     def execution_key(self) -> Tuple:
         from doolyprof.profiler.execution import enabled, for_module, canonical_json
@@ -111,6 +117,7 @@ class ModuleInfo:
             'is_module': self.is_module,
             'state_hash': self.state_hash,
             'execution_fingerprint': self.execution_fingerprint,
+            'theta_timing_record': self.theta_timing_record,
         }
 
         return result
@@ -137,6 +144,7 @@ class ModuleInfo:
             is_module=data.get('is_module', False),
             state_hash=data.get('state_hash', ''),
             execution_fingerprint=data.get('execution_fingerprint'),
+            theta_timing_record=data.get('theta_timing_record'),
         )
 
     def _semantic_params_list(self) -> List[Dict[str, Any]]:
@@ -392,6 +400,7 @@ class ModuleComparator:
             # its own arguments fix (parent_state_hash).
             state_hash = parent_state_hash(module)
 
+        state_hash = module.reuse_state_hash(state_hash)
         parts = (
             module.operation_name,
             self._get_model_param_signature(module),
@@ -483,7 +492,8 @@ class ModuleComparator:
                                       sort_keys=True, default=str)
                 if module.execution_fingerprint is not None:
                     sig_json = json.dumps(signature + (self._descendant_signature(module),
-                                          {"execution": module.execution_fingerprint}),
+                                          {"execution": module.execution_fingerprint,
+                                           "theta_timing": module.theta_timing_record}),
                                           sort_keys=True, default=str)
 
                 # print(f"Model Name: {model_name}, Module Name: {module.module_name}, Hash: {sig_hash[:16]}...")

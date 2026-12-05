@@ -103,6 +103,8 @@ def parse_args() -> argparse.Namespace:
                         help="GPU device ID to use (default: 0)")
     parser.add_argument("--overwrite", action="store_true",
                         help="Force re-profiling even if signatures already exist in database")
+    parser.add_argument("--rope-theta-reuse", action="store_true",
+                        help="Opt-in timing-only theta reuse for scoped vanilla RoPE traces; enables execution guard.")
     parser.add_argument("--execution-fingerprint", action="store_true",
                         help="Strict reuse guard: hash attributed device kernels/copies at the exact trace probe. "
                              "Different probes or symbols reprofile; missing evidence fails. Experimental.")
@@ -249,7 +251,9 @@ def run_comm_profiler(models, dtype_str, tp_size, db_path, overwrite, profile_me
 
 def main() -> None:
     args = parse_args()
-    if args.execution_fingerprint:
+    if args.rope_theta_reuse:
+        os.environ["DOOLY_ROPE_THETA_REUSE"] = "1"
+    if args.execution_fingerprint or args.rope_theta_reuse:
         # Inherited by spawned resolvers. Library users can set the same flag
         # through DOOLY_EXECUTION_FINGERPRINT=1 before parsing any traces.
         os.environ["DOOLY_EXECUTION_FINGERPRINT"] = "1"

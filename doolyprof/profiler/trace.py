@@ -507,6 +507,7 @@ class TraceParser:
             # the op is a builtin PyTorch operator, which cannot see its
             # parent (parent_state_hash).
             state_hash = (info.state_hash or "") or parent_state_hash(info)
+            state_hash = info.reuse_state_hash(state_hash)
 
             signature = (
                 base_name,
@@ -563,6 +564,7 @@ class TraceParser:
                                   if i.hierarchy is not None and i.hierarchy.anchor is not None],
                 launch_spec=template.launch_spec,
                 execution_fingerprint=template.execution_fingerprint,
+                theta_timing_record=template.theta_timing_record,
             )
 
             # Add module_info to anchor event

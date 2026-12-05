@@ -421,6 +421,10 @@ class HierarchicalTraceParser:
                 if ' STATE:' in name:
                     name, _, _state_part = name.rpartition(' STATE:')
                     args['state_hash'] = _state_part.strip()
+                if ' TIMING:' in name:
+                    name, _, timing_part = name.rpartition(' TIMING:')
+                    import base64
+                    args['theta_timing'] = json.loads(base64.urlsafe_b64decode(timing_part.strip()))
                 clean_name = name.split(' IN:')[0].replace('MODULE: ', '').strip()
                 event_cat = 'module'
                 event_name = clean_name

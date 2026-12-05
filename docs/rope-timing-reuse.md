@@ -98,3 +98,12 @@ no further rerun is required for that conservative decision. Even a pass is
 limited to this build/GPU, BF16 cache, contiguous layout, head size 128, the two
 theta values, and the six capacity/token configurations. It is not proof for all
 theta values or a production hash-policy change.
+
+## Timing-key implementation
+
+The experiment itself remains report-only. The separate opt-in production policy
+`DOOLY_ROPE_THETA_REUSE=1` now permits timing reuse for the narrow vanilla
+vLLM 0.31.0 raw-op contract, while preserving full semantic theta state and
+table-capacity distinctions. It requires the execution guard and a fresh trace
+with explicit theta timing metadata. See [execution-fingerprint.md](execution-fingerprint.md#opt-in-theta-timing-reuse)
+for scope, fallback rules, pytest commands and the new native reuse gate.

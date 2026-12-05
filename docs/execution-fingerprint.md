@@ -209,9 +209,76 @@ measurement/reuse is still covered by `native_execution_integration.py` separate
 This matrix does not validate Attention module replay, full-model retracing,
 compile/CUDAGraph behavior, cross-stream dependencies, export or simulators.
 
-Local review validation: 42 focused CPU contracts pass. A separate attempt at the
-existing signature/taint suites produced 24 passes and two failures without vLLM:
-cache-dtype canonicalization and resolver import. Those files and the state-hash
-implementation are unchanged from the local base. Server validation of those
-existing suites and the new 1,008-case CUDA gate remains pending. CI runs only the
-focused CPU contracts on Python 3.10/3.12; CUDA success is never inferred from CI.
+Validation before the theta-policy addition: 42 focused CPU contracts and fork
+CPU CI passed; reported mew results passed all 674 broad checks over 1,008 GPU
+cases and the native SiLU/RMSNorm five-stage measurement/reuse check. Existing
+signature/taint suites did not start on mew because pytest was missing. Local
+runs without vLLM had 24 passes and two failures in engine-dependent paths.
+
+## Opt-in theta timing reuse
+
+`DOOLY_ROPE_THETA_REUSE=1` adds a separate timing-only state key for the vanilla
+vLLM 0.31.0 `_C::rotary_embedding` path. It requires execution fingerprinting.
+The full semantic state hash still includes theta and remains the resolver's
+reconstruction check; the timing-only hash excludes only the `base` attribute.
+The source records both hashes and theta in a `TIMING:` annotation, decoded by
+the parser and retained in ModuleInfo/IPC and signature diagnostics. The same
+normalized state is used before dedup and final DB lookup. No DB migration or
+in-place rewrite of old measurement rows is performed.
+
+This first policy admits the tested theta values 1e4/1e6, BF16 Q/K/cache, head
+and rotary size 128, NeoX style, Q/K widths 3584/512, capacities 32768/131072 and
+trace probes of 1/128/512 tokens. Only the exact vanilla class is annotated;
+scaled subclasses, other versions/ops, module replay, missing metadata, or
+unsupported shapes/layouts keep their original state discriminator. Q/K layout
+must be explicitly observed, either in Kineto or at vanilla module entry (the
+known forward_cuda path passes the same tensors into the raw op). Cache layout
+is checked at capture. Different fingerprints, table capacity and all other
+state fields still split timing identity. The alias is not an output cache:
+theta changes numerical output. It is an opt-in timing policy whose evidence
+comes from the paired A100 experiment, not a claim for other GPUs/versions.
+
+The execution probe still gates an operation sweep, not individual workload
+rows. The policy is intentionally experimental; it does not provide independent
+execution evidence for each swept shape or branch. Old traces without the new
+annotation cannot authorize theta reuse. Saved guarded records remain guarded
+across IPC even when a receiving process lacks the environment flags.
+
+Enable both flags **before tracing** and keep them for profiling:
+
+```bash
+export DOOLY_EXECUTION_FINGERPRINT=1
+export DOOLY_ROPE_THETA_REUSE=1
+# Run normal tracer, then profiler on the newly captured trace.
+# run-profiler also accepts --rope-theta-reuse (enables the execution guard).
+```
+
+The existing paired test establishes timing equivalence in its scope. The new
+native gate checks the actual alias decision and completed profiling: baseline,
+theta-only change/reuse, internal cache copy/remeasure, copied repeat/reuse and
+restoration/reuse, for all six fixed capacity/token points. It constructs real
+vLLM caches, uses attributed probes and native profiler/DB writes with a
+synthetic model descriptor; it does not validate full-model tracing/resolution.
+An alias that fails to activate is a test failure, not a passing fallback.
+
+```bash
+cd "$HOME/dooly-execution-fingerprint"
+DOOLY_PY="$HOME/.venvs/dooly-vllm-0310/bin/python"
+"$DOOLY_PY" -m pip install -r requirements-test.txt
+"$DOOLY_PY" -m pytest \
+  doolyprof/tests/execution_fingerprint_test.py \
+  doolyprof/tests/execution_noninterference_test.py \
+  doolyprof/tests/execution_broad_check_test.py \
+  doolyprof/tests/native_execution_integration_test.py \
+  doolyprof/tests/rope_timing_reuse_test.py \
+  doolyprof/tests/theta_final_check_test.py \
+  doolyprof/tests/theta_reuse_test.py \
+  doolyprof/tests/signature_fields_test.py \
+  doolyprof/tests/taint_parse_test.py -q
+"$DOOLY_PY" doolyprof/tests/theta_reuse_integration.py --gpu 0
+```
+
+Current local result: 53 focused tests pass under pytest, including eleven new theta
+policy tests. The new 30-stage CUDA/native theta gate has not run locally (no
+CUDA/vLLM). Prior timing and fingerprint passes must not be represented as a
+pass of this new integration runner. CI now runs the focused tests with pytest.
