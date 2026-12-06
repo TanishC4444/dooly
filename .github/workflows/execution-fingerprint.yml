@@ -27,4 +27,5 @@ jobs:
           doolyprof/tests/native_execution_integration_test.py
           doolyprof/tests/rope_timing_reuse_test.py
           doolyprof/tests/theta_final_check_test.py
-          doolyprof/tests/theta_reuse_test.py -q
+          doolyprof/tests/theta_reuse_test.py
+          doolyprof/tests/diagnostic_matrix_test.py -q
