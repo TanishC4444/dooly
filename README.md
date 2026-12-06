@@ -13,21 +13,87 @@ Configuration-Agnostic, Redundancy-Aware Profiling for LLM Inference Simulation
 | <a href="https://dooly-project.github.io"><b>Website</b></a> | <a href="https://arxiv.org/abs/2605.07985"><b>Paper</b></a> | <a href="https://huggingface.co/datasets/dooly-project/DoolyDB"><b>DoolyDB</b></a> |
 </p>
 
-Dooly provides a profiler that **automatically finds the set of operations** called by your deployment configuration (hardware, attention backend, model, parallelism),
-and **reduces profiling time by re-using profiles** from the [DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB).
-As an example use case, we also provide a simulator (DoolySim) that predicts LLM serving performance across deployment configurations.
+Simulating LLM serving needs the latency of every GPU operation a deployment runs. For any
+deployment configuration (GPU, attention backend, model, parallelism, data types), Dooly
+**finds the set of operations it calls by itself**, and **measures each distinct operation only
+once**: operations already measured on the same GPU and engine, by another model, another run or
+anyone contributing to [DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB), are
+reused instead of timed again.
 
-- **DoolyProf** ([`doolyprof/`](doolyprof/README.md)): our per-operation granularity profiler used to populate DoolyDB
-- **DoolySim** ([`doolysim/`](doolysim/README.md)): emulates the source serving engine's scheduling logic and replaces GPU compute with latency predictions from models trained from DoolyDB
+- **DoolyProf** ([`doolyprof/`](doolyprof/README.md)) traces a model served by vLLM, finds its
+  operations and how their shapes scale with the batch, and times each one into a database.
+- **DoolySim** ([`doolysim/`](doolysim/README.md)) predicts serving performance (latency,
+  throughput, TTFT, TPOT) from that database: it runs vLLM's own scheduler on the CPU and
+  replaces GPU computation with latency models trained on the measurements.
+- **DoolyDB** ([on Hugging Face](https://huggingface.co/datasets/dooly-project/DoolyDB)) is the
+  shared collection of DoolyProf measurements, which anyone can import and add to.
 
-Check our paper at [Dooly: Configuration-Agnostic, Redundancy-Aware Profiling for LLM Inference Simulation](https://arxiv.org/abs/2605.07985) (NeurIPS 2026).
+The paper: [Dooly: Configuration-Agnostic, Redundancy-Aware Profiling for LLM Inference
+Simulation](https://arxiv.org/abs/2605.07985) (NeurIPS 2026).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    cfg["Model +<br/>config"] --> trace["DoolyProf<br/>trace"]
+    trace -- operations --> prof["DoolyProf<br/>profile"]
+    prof -- latencies --> db[("profile.db")]
+    db -. reuse .-> prof
+    db <-->|export / import| doolydb[("DoolyDB")]
+    db --> est["DoolySim<br/>estimator"]
+    est -- models --> sim["DoolySim<br/>simulator"]
+    wl["Workload"] --> sim
+    sim --> out["TTFT, TPOT,<br/>throughput"]
+```
+
+## Quick start
+
+**Profile a model with Docker** (Linux, an NVIDIA GPU with driver 580 or newer, Docker with the
+NVIDIA Container Toolkit, and a Hugging Face token in a file:
+[details](docker/README.md#what-you-need)):
+
+```bash
+git clone https://github.com/dooly-project/dooly.git && cd dooly
+docker pull jhkjames1110/doolyprof
+export HF_TOKEN_FILE=~/.hf-token.txt
+docker/dooly-docker.sh download Qwen/Qwen3-0.6B                           # config and tokenizer, no weights
+docker/dooly-docker.sh run --model Qwen/Qwen3-0.6B --out /out/qwen3-0.6b   # ~3 min; ./dooly-out/qwen3-0.6b/profile.db
+```
+
+**Profile natively**, after the [installation](#installation) below:
+
+```bash
+python -m doolyprof.cli run --model Qwen/Qwen3-0.6B --out runs/qwen3-0.6b
+```
+
+**Simulate serving** from a database profiled at the scale you will simulate:
+
+```bash
+python -m doolyprof.cli run --model meta-llama/Llama-3.1-8B --out runs/llama-3.1-8b \
+    --attention-backend FLASHINFER --max-batch-size 32 --max-seq-len 8192
+export DOOLYSIM_DB_PATH=runs/llama-3.1-8b/profile.db DOOLYSIM_CACHE_DIR=./cache
+python -m doolysim.estimator --model meta-llama/Llama-3.1-8B --backend FLASHINFER --tp-size 1
+python -m doolysim.cli --model meta-llama/Llama-3.1-8B --backend FLASHINFER \
+    --load-dataset examples/workload/openchat-1rps.jsonl
+```
+
+## Where to go next
+
+| I want to ... | Read |
+|---|---|
+| Profile a model the quickest way, with Docker | [docker/README.md](docker/README.md) |
+| Understand DoolyProf, its options and its database | [doolyprof/README.md](doolyprof/README.md) |
+| Profile tensor-parallel deployments and their communication | [doolyprof/README.md](doolyprof/README.md#how-it-works), [docker/README.md](docker/README.md#multi-gpu-models-and-communication) |
+| Profile on a Google Cloud GPU | [docker/README.md](docker/README.md#on-a-google-cloud-gpu) |
+| Simulate serving performance | [doolysim/README.md](doolysim/README.md) |
+| Share results, or contribute them to DoolyDB | [doolyprof/README.md](doolyprof/README.md#sharing-results-export-and-import), [docs/how-to-contribute.md](docs/how-to-contribute.md) |
+| Have a coding agent run DoolyProf for me | Point it at [docker/AGENTS.md](docker/AGENTS.md) |
 
 ## Installation
 
 Requires Linux, Python 3.11 to 3.14, and an NVIDIA GPU with driver 580 or newer (CUDA 13.0).
-DoolySim runs on the CPU and uses no GPU, but vLLM's CUDA build still needs the NVIDIA driver to
-import. We test with vLLM 0.33.0, PyTorch 2.14.0 and Python 3.11, the versions
-`requirements.txt` installs.
+We test with vLLM 0.33.0, PyTorch 2.14.0 and Python 3.11, the versions `requirements.txt`
+installs.
 
 ```bash
 git clone https://github.com/dooly-project/dooly.git
@@ -36,53 +102,49 @@ pip install -r requirements.txt
 ```
 
 Profiling also needs a CUDA toolkit (nvcc) of the CUDA version PyTorch is built for, with
-`CUDA_HOME` pointing at it (e.g. `/usr/local/cuda-13.0`): FlashInfer, which vLLM uses, compiles
-some kernels the first time they are used. The Docker image
-([doolyprof/README.md](doolyprof/README.md#run-with-docker)) has everything.
+`CUDA_HOME` pointing at it (e.g. `export CUDA_HOME=/usr/local/cuda-13.0`): FlashInfer, which
+vLLM uses, compiles some kernels the first time they are used, and `doolyprof.cli run` prints a
+note when the nvcc it finds is of another version. DoolySim runs on the CPU and uses no GPU, but
+vLLM's CUDA build still needs the NVIDIA driver to import.
 
-## Getting started
+The Docker image `jhkjames1110/doolyprof` has all of this, built from this repository's main
+branch ([docker/README.md](docker/README.md)).
 
-- **Profile a model** with DoolyProf: [doolyprof/README.md](doolyprof/README.md). The quickest
-  way is the Docker image and `docker/dooly-docker.sh` ([docker/README.md](docker/README.md));
-  the installed packages work too.
-- **Simulate serving** with DoolySim: [doolysim/README.md](doolysim/README.md).
-- **Reuse and share profiles** with [DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB):
-  import it before profiling so that only what it does not have yet is measured, and send what
-  you add as a pull request ([how](docs/how-to-contribute.md)).
+## Tested setups
+
+DoolyProf has been tested on NVIDIA A100 80GB PCIe and RTX PRO 6000 Blackwell Server Edition
+GPUs, with the image's vLLM, PyTorch and CUDA. Other GPUs can make vLLM pick implementations
+that have not run through DoolyProf yet (another FlashAttention version, other FlashInfer or
+Triton kernels); [docker/AGENTS.md](docker/AGENTS.md#tested-gpus-and-what-to-do-on-others) says
+what to do when one fails.
 
 ## Repository layout
 
 ```
 dooly/
-├── doolyprof/          # DoolyProf (import as `doolyprof.X`)
-│   ├── tracer/         # taint propagation through PyTorch ops
-│   ├── profiler/       # layer profiling and operation capture
-│   └── run/            # entry points: run-tracer, run-profiler, run-e2e
-├── doolysim/           # DoolySim (import as `doolysim.X`)
-│   ├── core/           # simulation loop and step-latency predictor
-│   ├── emulator/       # fake CUDA/vLLM pieces for running vLLM's scheduler on the CPU
-│   ├── benchmark/      # real-vLLM measurement and simulation runners
-│   ├── analysis/       # result summaries
-│   ├── tools/          # workload generation and an alternative predictor
-│   ├── cli.py          # `python -m doolysim.cli`
-│   └── estimator.py    # `python -m doolysim.estimator`
-├── docker/             # Docker image recipe, runner script (dooly-docker.sh), example.sh, docs
+├── doolyprof/   # DoolyProf: tracer, profiler, command line (doolyprof/README.md)
+├── doolysim/    # DoolySim: simulator, estimator, workload tools (doolysim/README.md)
+├── docker/      # Docker image recipe, dooly-docker.sh, example.sh, gcp.sh, docs
+├── docs/        # how to contribute to DoolyDB
 └── examples/
-    ├── traces/         # example tainted traces (output of run-tracer, input of run-profiler)
-    └── workload/       # example workload for DoolySim: openchat ShareGPT-4 at 1 request/s
+    ├── traces/      # example traces (output of the tracer, input of the profiler)
+    └── workload/    # example DoolySim workload: openchat ShareGPT-4 at 1 request/s
 ```
 
 ## Citation
-```
+
+```bibtex
 @misc{kim2026doolyconfigurationagnosticredundancyawareprofiling,
-      title={Dooly: Configuration-Agnostic, Redundancy-Aware Profiling for LLM Inference Simulation}, 
+      title={Dooly: Configuration-Agnostic, Redundancy-Aware Profiling for LLM Inference Simulation},
       author={Joon Ha Kim and Geon-Woo Kim and Anoop Rachakonda and Daehyeok Kim},
       year={2026},
       eprint={2605.07985},
       archivePrefix={arXiv},
       primaryClass={cs.DC},
-      url={https://arxiv.org/abs/2605.07985}, 
+      url={https://arxiv.org/abs/2605.07985},
 }
 ```
+
 ## License
+
 MIT — see [LICENSE](./LICENSE).
