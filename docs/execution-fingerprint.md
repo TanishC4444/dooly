@@ -209,11 +209,10 @@ measurement/reuse is still covered by `native_execution_integration.py` separate
 This matrix does not validate Attention module replay, full-model retracing,
 compile/CUDAGraph behavior, cross-stream dependencies, export or simulators.
 
-Validation before the theta-policy addition: 42 focused CPU contracts and fork
-CPU CI passed; reported mew results passed all 674 broad checks over 1,008 GPU
-cases and the native SiLU/RMSNorm five-stage measurement/reuse check. Existing
-signature/taint suites did not start on mew because pytest was missing. Local
-runs without vLLM had 24 passes and two failures in engine-dependent paths.
+Validation is recorded in [Evidence and sources](execution-fingerprint-evidence.md).
+The reported mew run now passes the existing signature/taint suites after
+installing the test-only requirements; the earlier missing-pytest preflight is
+resolved. Broad CUDA checks and native measurement/reuse are separate gates.
 
 ## Opt-in theta timing reuse
 
@@ -278,7 +277,12 @@ DOOLY_PY="$HOME/.venvs/dooly-vllm-0310/bin/python"
 "$DOOLY_PY" doolyprof/tests/theta_reuse_integration.py --gpu 0
 ```
 
-Current local result: 53 focused tests pass under pytest, including eleven new theta
-policy tests. The new 30-stage CUDA/native theta gate has not run locally (no
-CUDA/vLLM). Prior timing and fingerprint passes must not be represented as a
-pass of this new integration runner. CI now runs the focused tests with pytest.
+Reported mew result on the theta-policy implementation: 59 pytest tests pass,
+with 14 PyTorch JIT deprecation warnings, and all 30 native theta/copy stages
+pass. The server report is
+`/home/tchauhan/dooly-theta-reuse-20261206-195310/report.json`.
+These server results were supplied by the contributor; raw reports are not
+bundled in this PR. The focused Python 3.10/3.12 CPU workflow also passed on
+`d4d8c857f60d20d3aeb98a0fc7faa70153d69d27`.
+See [Evidence and sources](execution-fingerprint-evidence.md) for exact scope,
+source references and remaining validation limits.
