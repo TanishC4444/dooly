@@ -31,20 +31,6 @@ reused instead of timed again.
 The paper: [Dooly: Configuration-Agnostic, Redundancy-Aware Profiling for LLM Inference
 Simulation](https://arxiv.org/abs/2605.07985) (NeurIPS 2026).
 
-## How it fits together
-
-```mermaid
-flowchart LR
-    cfg["Model +<br/>config"] --> trace["DoolyProf<br/>trace"]
-    trace -- operations --> prof["DoolyProf<br/>profile"]
-    prof -- latencies --> db[("profile.db")]
-    db -. reuse .-> prof
-    db <-->|export / import| doolydb[("DoolyDB")]
-    db --> est["DoolySim<br/>estimator"]
-    est -- models --> sim["DoolySim<br/>simulator"]
-    wl["Workload"] --> sim
-    sim --> out["TTFT, TPOT,<br/>throughput"]
-```
 
 ## Quick start
 
@@ -77,18 +63,6 @@ python -m doolysim.cli --model meta-llama/Llama-3.1-8B --backend FLASHINFER \
     --load-dataset examples/workload/openchat-1rps.jsonl
 ```
 
-## Where to go next
-
-| I want to ... | Read |
-|---|---|
-| Profile a model the quickest way, with Docker | [docker/README.md](docker/README.md) |
-| Understand DoolyProf, its options and its database | [doolyprof/README.md](doolyprof/README.md) |
-| Profile tensor-parallel deployments and their communication | [doolyprof/README.md](doolyprof/README.md#how-it-works), [docker/README.md](docker/README.md#multi-gpu-models-and-communication) |
-| Profile on a Google Cloud GPU | [docker/README.md](docker/README.md#on-a-google-cloud-gpu) |
-| Simulate serving performance | [doolysim/README.md](doolysim/README.md) |
-| Share results, or contribute them to DoolyDB | [doolyprof/README.md](doolyprof/README.md#sharing-results-export-and-import), [docs/how-to-contribute.md](docs/how-to-contribute.md) |
-| Have a coding agent run DoolyProf for me | Point it at [docker/AGENTS.md](docker/AGENTS.md) |
-
 ## Installation
 
 Requires Linux, Python 3.11 to 3.14, and an NVIDIA GPU with driver 580 or newer (CUDA 13.0).
@@ -110,13 +84,6 @@ vLLM's CUDA build still needs the NVIDIA driver to import.
 The Docker image `jhkjames1110/doolyprof` has all of this, built from this repository's main
 branch ([docker/README.md](docker/README.md)).
 
-## Tested setups
-
-DoolyProf has been tested on NVIDIA A100 80GB PCIe and RTX PRO 6000 Blackwell Server Edition
-GPUs, with the image's vLLM, PyTorch and CUDA. Other GPUs can make vLLM pick implementations
-that have not run through DoolyProf yet (another FlashAttention version, other FlashInfer or
-Triton kernels); [docker/AGENTS.md](docker/AGENTS.md#tested-gpus-and-what-to-do-on-others) says
-what to do when one fails.
 
 ## Repository layout
 
