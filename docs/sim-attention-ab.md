@@ -233,3 +233,19 @@ The tracing-only engine now admits 32 sequences, allowing the tracer to choose
 its own valid batch. Profiling, actual inference and both simulation arms still
 use the common four-sequence limit. A regression reproduces the original
 registry conflict and verifies the phase separation.
+
+### Synthetic KV allocation correctness
+
+The `20261207-201400` retry passed tracing but both backends stopped at the
+320-token prefill chunk with 1,920 cached tokens. Reconstructing the seeded
+allocation from the saved workload order showed physical block 6757 twice in
+the writable new-token region (140 logical blocks mapped to only 138 distinct
+physical blocks). Random sampling with replacement allowed competing cache
+writes, invalidating the eager/graph output comparison.
+
+Synthetic profiling now samples blocks without replacement across the entire
+batch. Independent requests and positions own distinct writable blocks. Both
+timing arms share this corrected allocation; output and full-cache validation
+remain mandatory. CPU coverage checks allocation uniqueness, bounds, exact
+capacity and overcapacity rejection; the focused CPU suite passes 118 tests.
+GPU and end-to-end results remain subject to the running collection.
