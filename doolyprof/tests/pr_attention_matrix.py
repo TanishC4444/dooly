@@ -39,7 +39,7 @@ def attention_cells(models,backends,dtypes,processes):
     return itertools.product(models,backends,dtypes,range(processes))
 
 
-def prior_pr_checks(root,processes):
+def prior_pr_checks(root,processes,quant_jobs=(),runner=None,campaign=None):
     """Explicit reuse of prior passing regression evidence, never failed panels."""
     root=Path(root).resolve()
     previous=json.loads((root/'report.json').read_text())
@@ -50,8 +50,20 @@ def prior_pr_checks(root,processes):
     for label in ('pr-native','pr-theta','pr-broad'):
         task=previous['tasks'][label]
         folder=Path(task['output']).resolve()
-        if root not in folder.parents or not task['passed']:
+        if not task['passed']:
             raise ValueError('Cannot reuse unsuccessful or external prior evidence: '+label)
+        if root not in folder.parents:
+            # A targeted retry can itself retain older native/theta/broad
+            # evidence. Follow only the explicitly recorded sibling collection.
+            origin=folder.parent
+            if (not task.get('reused_prior_evidence') or origin.parent!=root.parent
+                    or folder.name!=label):
+                raise ValueError('Untracked external prior evidence: '+label)
+            provenance=json.loads((origin/'report.json').read_text())
+            original=provenance['tasks'][label]
+            if (provenance['source_digest']!=task.get('prior_source_digest')
+                    or not original['passed'] or Path(original['output']).resolve()!=folder):
+                raise ValueError('Prior evidence provenance differs: '+label)
         report=json.loads((folder/'report.json').read_text())
         if not any(report.get(k) is True for k in ('passed','pass')):
             raise ValueError('Prior evidence lacks an acceptance pass: '+label)
@@ -59,7 +71,35 @@ def prior_pr_checks(root,processes):
             raise ValueError('Prior checks are missing or failed: '+label)
         if label=='pr-broad' and report['checks'][0].get('actual')!=336*processes:
             raise ValueError('Prior broad GPU case count differs')
-        result[label]=dict(task,reused_prior_evidence=True,prior_source_digest=previous['source_digest'])
+        result[label]=dict(task,reused_prior_evidence=True,
+            prior_source_digest=task.get('prior_source_digest',previous['source_digest']),
+            reused_from_collection=str(root))
+    prior_args=plan['arguments']
+    if quant_jobs and (str(runner)!=prior_args.get('runner') or str(campaign)!=prior_args.get('campaign')):
+        raise ValueError('Prior quantization runner/campaign differs')
+    for i,jid in enumerate(quant_jobs):
+        if jid not in prior_args.get('quant_jobs',[]):continue
+        old_i=prior_args['quant_jobs'].index(jid)
+        for prefix,builder in (('pr-quant-variant-','pr'),('workflow-quant-variant-','installed')):
+            task=previous['tasks'].get(prefix+str(old_i),{})
+            if not task.get('passed'):continue
+            folder=Path(task['output']).resolve()
+            if root not in folder.parents:continue
+            report=json.loads((folder/'report.json').read_text())
+            flags=('config_preserved','quantization_preserved','auxiliary_preserved',
+                   'loaded_method_preserved','loaded_module_preserved','loaded_version_preserved',
+                   'loaded_parameters_preserved','qkv_execution_preserved')
+            checks=report.get('checks',[])
+            if (report.get('passed') is not True or report.get('builder')!=builder
+                    or {c.get('variant') for c in checks}!={'theta_x2','table_x2'}
+                    or not all(c.get(flag) is True for c in checks for flag in flags)):
+                raise ValueError('Prior quantization preservation evidence incomplete: '+prefix+str(old_i))
+            worker_hash=hashlib.sha256((Path(runner)/'worker.py').read_bytes()).hexdigest()
+            if report.get('worker_sha256')!=worker_hash:
+                # Revalidate both builders against the current installed worker.
+                continue
+            result[prefix+str(i)]=dict(task,reused_prior_evidence=True,
+                prior_source_digest=previous['source_digest'],reused_from_collection=str(root))
     return result
 
 
@@ -123,7 +163,7 @@ def main():
     p.add_argument('--out',type=Path)
     p.add_argument('--resume',type=Path)
     p.add_argument('--reuse-pr-results',type=Path,
-                   help='Explicitly retain prior passing native/theta/broad evidence; rerun CPU and failed panels')
+                   help='Retain prior passing GPU PR/variant evidence; rerun CPU and failed panels')
     p.add_argument('--processes',type=int,default=3)
     p.add_argument('--blocks',type=int,default=3)
     p.add_argument('--models',nargs='+',default=['Qwen/Qwen2.5-0.5B-Instruct','Qwen/Qwen2.5-7B-Instruct'])
@@ -163,7 +203,7 @@ def main():
             default_quant_scope='One original GPTQ model. Add original AWQ/FP8 job IDs with --quant-jobs.',
             no_production_timer_or_cache_changes=True))
         if a.reuse_pr_results:
-            tasks.update(prior_pr_checks(a.reuse_pr_results,a.processes))
+            tasks.update(prior_pr_checks(a.reuse_pr_results,a.processes,a.quant_jobs,a.runner,a.campaign))
     env=dict(os.environ,DOOLY_EXECUTION_FINGERPRINT='1',VLLM_ENABLE_V1_MULTIPROCESSING='0')
     env.pop('PYTHONPATH',None)
     lock=threading.RLock()
@@ -237,17 +277,18 @@ def main():
                 '--model',a.models[0],'--backend',backend,'--dtype',a.dtypes[0],
                 '--process',i,'--gpu',a.gpu,'--canary','--out','{OUT}'],gpus[i%len(gpus)]))
         run_gpu_queue(canaries,gpus,run,cancel)
-        ready=all(tasks[label]['passed'] for label,_,_ in canaries)
+        ready={backend:tasks['canary-'+str(i)]['passed'] for i,backend in enumerate(a.backends)}
         jobs=[]
         for i,(model,backend,dtype,process) in enumerate(attention_cells(a.models,a.backends,a.dtypes,a.processes)):
             label='attention-'+str(i)
-            if ready:
+            if ready[backend]:
                 jobs.append((label,[py,TESTS/'attention_accuracy_probe.py','--model',model,'--backend',backend,
                     '--dtype',dtype,'--process',process,'--blocks',a.blocks,'--gpu',a.gpu,'--out','{OUT}'],
                     gpus[process%len(gpus)]))
             else:
-                tasks[label]=dict(passed=False,status='blocked',error='Attention correctness canary failed; no timing attempted')
-        if ready:run_gpu_queue(jobs,gpus,run,cancel)
+                tasks[label]=dict(passed=False,status='blocked',
+                    error=backend+' correctness canary failed; no timing attempted')
+        if jobs:run_gpu_queue(jobs,gpus,run,cancel)
     rows=[]
     for folder in root.glob('attention-*'):
         file=folder/'timings.jsonl'

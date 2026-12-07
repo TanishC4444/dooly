@@ -110,9 +110,10 @@ Shapes are separately captured rather than replayed through a graph for a
 different shape. Inputs have explicit contiguous layout in this panel.
 
 Two correctness-only canaries (one per selected backend, using the first model
-and dtype) run before the large Attention sweep. Both must pass the eight
-workloads and state changes. If either fails, the remaining timing tasks are
-marked blocked rather than repeating the same harness failure 48 times. The
+and dtype) run before the large Attention sweep. Each backend must pass its own eight workloads and state changes. A failed
+FlashInfer canary blocks only FlashInfer timing tasks; FlashAttention continues
+on both selected GPUs when its canary passes (and conversely). Failed and
+blocked tasks remain visible, and a partial collection is not an overall pass. The
 forward-context adapter retains token and slot-mapping inputs and supplies the
 legacy virtual_engine argument only when the installed API accepts it.
 
@@ -122,9 +123,17 @@ For every workload, retain captured output tensors and replay after:
 
 1. Changing Q/K/V values at the same addresses.
 2. Changing initial KV contents, then repeating with another set of values.
-3. Moving requests to disjoint physical KV blocks and updating slot mappings.
+3. Moving requests to disjoint physical KV blocks, updating slot mappings,
+   rebuilding the backend plan and explicitly recapturing the graph.
 
-A fresh eager metadata build supplies the current-state reference. Compare
+For the first three revisions, eager execution and graph replay use the same
+backend metadata plan. Rebuilding FlashInfer metadata between capture and replay
+can replace buffers in its shared wrapper, invalidating the comparison. The
+remapping revision releases the old graph before rebuilding metadata, warms up
+the new plan and captures a new graph. Reports record `revision`,
+`graph_recaptured` and `reference_plan`. This checks fixed-plan profiling and
+remap-with-recapture; it does **not** validate a persistent serving graph whose
+physical block mappings change without recapture. Compare
 outputs using explicit BF16 tolerances (rtol .02, atol .002) or FP16 tolerances
 (rtol .003, atol .0005). Compare the entire cache exactly after each call,
 including locations that should stay unchanged. Record maximum output error.
@@ -187,20 +196,30 @@ Omit --apply to inspect its diff. Unrecognized or already-adopted code is
 rejected rather than silently rewritten. Existing variants and campaign data
 are never repaired in place.
 
-For the collected run with passing native/theta/broad checks, explicitly retain
-that earlier evidence while rerunning current CPU checks, new variants and
-Attention:
+For the latest collected run, explicitly retain passing native/theta/broad and
+quantized-variant evidence while rerunning current CPU checks and Attention:
 
 ```bash
 "$DOOLY_PY" doolyprof/tests/pr_attention_matrix.py --gpus 0 1 --processes 6 \
-  --reuse-pr-results "$HOME/dooly-pr-attention-20261207-035707"
+  --reuse-pr-results "$HOME/dooly-pr-attention-20261207-043400"
 ```
 
-Only successful native/theta/broad reports with passing checks are imported;
-failed quantization and Attention results are not reused. The imported task
-records retain their original paths and source digest, and the final report
-lists reused_prior_pr_evidence. This is explicit reuse of previously reviewed
-regression evidence, not a claim that those tests ran under the new harness.
+Native/theta/broad reports require passing checks and the expected case count.
+When a retry already retained those panels, their original sibling collection
+and source digest are checked; their provenance is not relabeled as the retry
+source. Passing quantization panels require the same selected campaign/job,
+runner, complete theta/table preservation checks, and an unchanged installed
+worker hash. Missing, failed or worker-changed variant panels run again. Current
+CPU checks and all Attention canaries/timing tasks run fresh.
+
+Imported tasks retain their original output paths and source digests, and the
+final report lists `reused_prior_pr_evidence`. Keep both original result
+directories on mew. This is explicit reuse of previously reviewed regression
+evidence, not fresh GPU validation of the merged source. Upstream integration
+changed raw-op process orchestration; the native/theta test probes now directly
+exercise the production raw-op timer and writers in their own CUDA process so
+that their local copy controls remain observable. They do not test production
+subprocess orchestration. Omit `--reuse-pr-results` for fresh GPU PR validation.
 
 Package the resulting directory with the provided helper so checkpoint links
 do not expand into GBs of weight data:
@@ -208,3 +227,18 @@ do not expand into GBs of weight data:
 ```bash
 "$DOOLY_PY" doolyprof/tests/pack_diagnostics.py /path/to/new-result-directory
 ```
+
+
+## Evidence from collection 20261207-043400
+
+The supplied ZIP reports 84 CPU tests and 125 subtests passing, fresh GPTQ
+preservation passes for both builders, and retained native/theta/broad passes.
+The FlashAttention BF16/Qwen0.5B canary passed 32 checks with zero output error
+and exact full-cache equality. FlashInfer failed output comparisons in all eight
+workloads; two workloads passed revision 0 before a later failure.
+
+The old coordinator blocked all 48 timing processes, so the Attention summary
+was empty. These results establish no busy-versus-graph winner. The replay-plan
+and backend-isolation changes here have CPU regression coverage; GPU replay
+correctness and timing collection still need a new mew run. Production timer
+implementations and defaults are not changed by these harness fixes.

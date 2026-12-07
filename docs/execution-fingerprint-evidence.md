@@ -99,3 +99,25 @@ rather than only comparing hashes.
 - The separate mega campaign is not evidence that this patch works unless its
   jobs are shown to have run the patched revision with the relevant flags and
   comparable workloads. Its results have not been analyzed for this PR.
+
+
+## Current review and Attention retry
+
+The PR integrates upstream main at `2e68ddc`, preserving its workload-shape
+scheduling and FlashAttention-version state alongside execution/theta metadata.
+A regression check verifies that an unchanged execution measures only missing
+shapes while an added copy requires measurements for both requested shapes.
+
+The supplied `dooly-pr-attention-20261207-043400.zip` contains fresh passing GPTQ
+variant checks for both the PR helper and installed worker (loaded AutoGPTQ
+method, parameter structure and QKV execution at 128/512 tokens), plus a passing
+32-check FlashAttention canary. Native/theta/broad results in that retry were
+retained from its prior collection, not rerun. FlashInfer output mismatches
+blocked all Attention timings under the old coordinator.
+
+The corrected harness holds FlashInfer plans fixed during value-change replay,
+recaptures after physical remapping, and gates timing independently by backend.
+Its GPU validation remains pending. Retaining the previous PR GPU evidence does
+not validate the merged source or upstream subprocess orchestration. See the
+[Attention matrix scope and rerun command](pr-attention-matrix.md). Production
+timer selection and full-model prediction accuracy remain separate work.

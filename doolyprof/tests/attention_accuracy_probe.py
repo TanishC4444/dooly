@@ -42,6 +42,16 @@ def forward_options(context_function,num_tokens,slot_mapping):
     return result
 
 
+def replay_metadata(captured, build, mapping_changed):
+    """Hold the backend plan fixed until a remap requires an explicit recapture.
+
+    FlashInfer builders may replace buffers on a shared wrapper when replanning.
+    Rebuilding the eager reference must not invalidate an older captured graph.
+    This is a fixed-plan microbenchmark, not a persistent serving-graph adapter.
+    """
+    return (build(), True) if mapping_changed else (captured, False)
+
+
 def tensors(value):
     import torch
     if isinstance(value, torch.Tensor):
@@ -154,6 +164,7 @@ def collect(a):
             torch.cuda.synchronize()
             eligible = True
             graph = None
+            revision = None
             try:
                 graph = torch.cuda.CUDAGraph()
                 with torch.cuda.graph(graph):
@@ -161,17 +172,30 @@ def collect(a):
                 captured_outputs = tensors(captured_output)
                 if not captured_outputs:
                     raise RuntimeError('Attention returned no observable output tensors')
-                # Q/K/V changes, KV-content changes, and disjoint physical block
-                # mapping changes. Rebuild eager metadata for an independent
-                # current-state reference; captured metadata stays captured.
+                # Compare eager and graph execution with the same backend plan.
+                # Value changes reuse it; physical remapping explicitly replans
+                # and recaptures. Do not claim arbitrary serving-graph updates.
                 for revision in range(4):
                     for t in (q,k,v):
                         t.normal_(0,.1)
                     for t in seed_cache:
                         t.normal_(0,.1)
                     mapping(needed if revision==3 else 0)
+                    if revision == 3:
+                        # Release the old graph before a builder may replace
+                        # any wrapper buffers to which that graph refers.
+                        del graph
+                        graph = None
+                    reference_meta, recapture = replay_metadata(captured_meta, metadata, revision==3)
+                    if recapture:
+                        call(reference_meta)
+                        torch.cuda.synchronize()
+                        graph = torch.cuda.CUDAGraph()
+                        with torch.cuda.graph(graph):
+                            captured_output = call(reference_meta)
+                        captured_outputs = tensors(captured_output)
                     restore()
-                    expected_outputs = [t.clone() for t in tensors(call(metadata()))]
+                    expected_outputs = [t.clone() for t in tensors(call(reference_meta))]
                     expected_cache = [t.clone() for t in cache]
                     restore()
                     graph.replay()
@@ -184,12 +208,15 @@ def collect(a):
                     for actual, expected in zip(cache, expected_cache):
                         torch.testing.assert_close(actual, expected, rtol=0, atol=0)
                     checks.append(dict(workload=wi, revision=revision, passed=True,
+                        graph_recaptured=recapture,
+                        reference_plan='rebuilt' if recapture else 'same captured plan',
                         max_output_abs_error=max(float((actual-expected).abs().max())
                             for actual,expected in zip(captured_outputs,expected_outputs)),
                         cache_comparison='Exact full-cache comparison, including untouched locations'))
             except Exception:
                 eligible = False
-                failures.append(dict(workload=wi, kind='graph_correctness', error=traceback.format_exc()))
+                failures.append(dict(workload=wi, revision=revision,
+                    kind='graph_correctness', error=traceback.format_exc()))
             del graph
             if a.canary:
                 write(a.out/'report.json',dict(completed=False,correctness_checks=checks,failures=failures))
@@ -280,6 +307,8 @@ def collect(a):
             write(a.out/'report.json', dict(completed=False, correctness_checks=checks, failures=failures))
     write(a.out/'report.json', dict(completed=True, passed=not failures, timing_blocks=len(rows),
         correctness_checks=checks, failures=failures,
+        graph_scope='Fixed backend plan; physical mapping changes trigger graph recapture. '
+                    'No serving persistent-graph update guarantee.',
         interpretation='Accuracy is relative to the named fixed-layer execution reference. '
             'No universal winner or full-model serving accuracy claim. Graph capture excludes host sleep.'))
     if failures:

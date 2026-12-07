@@ -5,12 +5,53 @@ import sys
 import tempfile
 import threading
 import json
+import hashlib
+from unittest.mock import patch
 from doolyprof.tests.pr_attention_matrix import attention_cells,summarize,run_gpu_queue,prior_pr_checks
 from doolyprof.tests.quantized_variant_check import preservation
-from doolyprof.tests.attention_accuracy_probe import relative_error,forward_options
+from doolyprof.tests.attention_accuracy_probe import relative_error,forward_options,replay_metadata
 
 
 class PRAttentionMatrixTest(unittest.TestCase):
+    def test_value_replay_never_replans_shared_backend_buffers(self):
+        captured=object()
+        def unsafe_build():
+            raise AssertionError('A fresh plan would invalidate the captured graph')
+        for _ in range(3):
+            reference,recapture=replay_metadata(captured,unsafe_build,False)
+            self.assertIs(reference,captured)
+            self.assertFalse(recapture)
+        rebuilt=object()
+        reference,recapture=replay_metadata(captured,lambda:rebuilt,True)
+        self.assertIs(reference,rebuilt)
+        self.assertTrue(recapture)
+
+    def test_failed_flashinfer_does_not_block_flashattention_timing(self):
+        from doolyprof.tests.pr_attention_matrix import main
+        seen=[]
+        def child(command,env,logs,cwd,**kwargs):
+            backend=command[command.index('--backend')+1]
+            seen.append((backend,'--canary' in command))
+            if backend=='FLASHINFER':raise RuntimeError('Replay output mismatch')
+            out=Path(command[command.index('--out')+1]);out.mkdir()
+            (out/'report.json').write_text('{"passed":true}')
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)/'result'
+            argv=['matrix','--phase','attention','--out',str(root),'--gpus','0','1',
+                  '--processes','2','--models','small','--dtypes','bfloat16']
+            with patch.object(sys,'argv',argv), \
+                    patch('doolyprof.tests.diagnostic_matrix.run_child',side_effect=child), \
+                    patch('doolyprof.tests.diagnostic_matrix.require_idle',return_value=[]), \
+                    patch('doolyprof.tests.diagnostic_matrix.gpu_snapshot',return_value=[]):
+                with self.assertRaises(SystemExit):main()
+            report=json.loads((root/'report.json').read_text())
+            timing=[(k,t) for k,t in report['tasks'].items() if k.startswith('attention-')]
+            self.assertEqual(sum(t['status']=='passed' for _,t in timing),2)
+            self.assertEqual(sum(t['status']=='blocked' for _,t in timing),2)
+            self.assertEqual(seen.count(('FLASH_ATTN',False)),2)
+            self.assertEqual(seen.count(('FLASHINFER',False)),0)
+            self.assertFalse(report['attention_correctness_and_collection_passed'])
+
     def test_variant_keeps_quantization_and_unrelated_configuration(self):
         config={'rope_theta':10000,'max_position_embeddings':32768,'hidden_size':896,
                 'quantization_config':{'quant_method':'gptq','bits':4,'group_size':128}}
@@ -138,6 +179,58 @@ class PRAttentionMatrixTest(unittest.TestCase):
             self.assertEqual(len(prior_pr_checks(root,6)),3)
             (root/'pr-native/report.json').write_text('{"passed":true,"checks":[]}')
             with self.assertRaises(ValueError):prior_pr_checks(root,6)
+
+    def test_retry_evidence_retains_its_original_source_and_validates_lineage(self):
+        with tempfile.TemporaryDirectory() as temp:
+            original=Path(temp)/'original';original.mkdir()
+            retry=Path(temp)/'retry';retry.mkdir()
+            tasks={}
+            for label in ('pr-native','pr-theta','pr-broad'):
+                folder=original/label;folder.mkdir()
+                (folder/'report.json').write_text(json.dumps(dict(passed=True,
+                    checks=[dict(passed=True,actual=2016)])))
+                tasks[label]=dict(passed=True,status='passed',output=str(folder))
+            (original/'report.json').write_text(json.dumps(dict(tasks=tasks,source_digest='original-source')))
+            (retry/'report.json').write_text(json.dumps(dict(source_digest='retry-source',tasks={
+                k:dict(v,reused_prior_evidence=True,prior_source_digest='original-source')
+                for k,v in tasks.items()})))
+            (retry/'plan.json').write_text(json.dumps(dict(arguments=dict(processes=6))))
+            reused=prior_pr_checks(retry,6)
+            self.assertEqual({t['prior_source_digest'] for t in reused.values()},{'original-source'})
+            (original/'report.json').write_text(json.dumps(dict(tasks=tasks,source_digest='wrong-source')))
+            with self.assertRaisesRegex(ValueError,'provenance'):prior_pr_checks(retry,6)
+
+    def test_reuse_quantization_requires_complete_checks_and_unchanged_worker(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)/'result';root.mkdir()
+            runner=Path(temp)/'runner';runner.mkdir()
+            worker=runner/'worker.py';worker.write_text('# installed preserved builder')
+            tasks={}
+            for label in ('pr-native','pr-theta','pr-broad'):
+                folder=root/label;folder.mkdir()
+                (folder/'report.json').write_text(json.dumps(dict(passed=True,
+                    checks=[dict(passed=True,actual=2016)])))
+                tasks[label]=dict(passed=True,status='passed',output=str(folder))
+            flags=('config_preserved','quantization_preserved','auxiliary_preserved',
+                   'loaded_method_preserved','loaded_module_preserved','loaded_version_preserved',
+                   'loaded_parameters_preserved','qkv_execution_preserved')
+            for prefix,builder in (('pr-quant-variant-','pr'),('workflow-quant-variant-','installed')):
+                label=prefix+'0';folder=root/label;folder.mkdir()
+                checks=[dict(variant=v,**dict.fromkeys(flags,True)) for v in ('theta_x2','table_x2')]
+                (folder/'report.json').write_text(json.dumps(dict(passed=True,builder=builder,
+                    checks=checks,worker_sha256=hashlib.sha256(worker.read_bytes()).hexdigest())))
+                tasks[label]=dict(passed=True,status='passed',output=str(folder))
+            (root/'report.json').write_text(json.dumps(dict(tasks=tasks,source_digest='prior')))
+            (root/'plan.json').write_text(json.dumps(dict(arguments=dict(processes=6,
+                quant_jobs=['gptq-job'],runner=str(runner),campaign='campaign'))))
+            self.assertEqual(len(prior_pr_checks(root,6,['gptq-job'],runner,'campaign')),5)
+            worker.write_text('# worker changed; rerun preservation')
+            self.assertEqual(len(prior_pr_checks(root,6,['gptq-job'],runner,'campaign')),3)
+            file=root/'pr-quant-variant-0/report.json'
+            incomplete=json.loads(file.read_text());incomplete['checks'][0]['qkv_execution_preserved']=False
+            file.write_text(json.dumps(incomplete))
+            with self.assertRaisesRegex(ValueError,'incomplete'):
+                prior_pr_checks(root,6,['gptq-job'],runner,'campaign')
 
 
 if __name__=='__main__':unittest.main()
