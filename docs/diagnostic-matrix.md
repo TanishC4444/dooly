@@ -177,9 +177,11 @@ then captures actual GPU work for 128/512 tokens at the same input layout.
 | Restore GPTQ | Restore original identity |
 | Historical theta variant | Observe whether quantization was preserved |
 | Historical table variant | Observe whether quantization was preserved |
+| Fresh theta variant | Build from original config; require the same loaded QKV representation |
+| Fresh table variant | Build from original config; require the same loaded QKV representation |
 
-There are 14 engine processes, 28 token/stage probes (each captured twice),
-and 56 strict/legacy comparator checks. Actual implementation class, parameter
+There are 18 engine processes, 36 token/stage probes (each captured twice),
+72 strict/legacy comparator checks and four loaded-representation checks. Actual implementation class, parameter
 dtype/shape/stride, engine arguments and raw traces/timings are retained.
 No numerical equality between quantized and dense dummy-weight outputs is claimed.
 
@@ -202,6 +204,41 @@ quantized measurement/reuse remain outside this panel.
 This distinction is essential: a fingerprint can invalidate reuse after a
 quantization switch; it cannot prevent a loader from making that switch.
 
+### Quantization-preserving config interventions
+
+The corrected diagnostic workflow uses `model_variants.py` to read the original
+on-disk `config.json`, change only the requested theta/capacity fields, and copy
+all non-weight sidecars, including standalone quantization JSON. Campaign summary
+metadata must not replace the source config. Nested text/RoPE config fields are
+supported; quantization metadata is never traversed for an intervention.
+Existing destinations and source-contained destinations are rejected.
+
+The external campaign worker is not shipped in this repository. To adopt the
+same builder there, replace its summary-config copy/write with
+`build_variant(source_path, new_variant_path, 'theta_x2')` (or `'table_x2'`).
+The builder can also be invoked directly:
+
+```bash
+python doolyprof/tests/model_variants.py --source /path/to/original-model \
+  --out /path/to/new-variant --variant theta_x2
+```
+
+These config-only copies omit weights and require `load_format='dummy'`.
+They are not deployable model checkpoints. `dooly_variant.json` records the
+source, destination and exact edited paths. The original files remain unchanged.
+
+The `quant` panel now tests fresh variants alongside historical variants. Within
+each vLLM environment it requires the actual loaded QKV quantization method,
+module path and parameter names/shapes/dtypes/strides to match the original.
+A mismatch fails the panel before accepting comparator results. Historical
+variants remain diagnostic observations; they are not silently repaired.
+
+Run `diagnostic_matrix.py quant --gpu 0` in a fresh output directory to collect
+the new GPU evidence. Resuming an already completed release-matrix panel does
+not establish that the added checks ran. CPU regression tests cover metadata
+preservation and rejection of a changed loaded representation; fresh GPU
+validation remains required. This QKV check is not full-model loader validation.
+
 ## Result files
 
 `audit.json`, `timer-report.json`, `limits/limits-report.json`,
@@ -217,3 +254,4 @@ python -m unittest doolyprof.tests.diagnostic_matrix_test -v
 
 Local validation of this addition: four CPU tests, syntax compilation and CLI
 help pass. CUDA/model collection must be run on mew; it has not run locally.
+

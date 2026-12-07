@@ -222,18 +222,25 @@ def summarize_timers(rows,complete):
 
 
 def quant(a,out):
+    from model_variants import build_variant, require_same_loaded_quantization
     require_idle(a.gpu)
     source_jobs=[job(a.campaign,jid) for jid in QUANT]
     paths=[json.loads((j['folder']/'model.json').read_text())['path'] if n==0 else str(j['folder']/'variant-model')
            for n,j in enumerate(source_jobs)]
     if any(not Path(p).is_dir() for p in paths):
         raise RuntimeError('Need historical original/theta/table model directories')
+    repaired = []
+    for variant in ('theta_x2', 'table_x2'):
+        destination = out / ('preserved-' + variant)
+        build_variant(paths[0], destination, variant)
+        repaired.append(str(destination))
     envs=[('0.20.2',a.python_old),('current',a.python_current)]
     records=[]
     for label,py in envs:
         for stage,source in [('baseline',paths[0]),('repeat',paths[0]),
             ('dense',paths[0]),('dense-repeat',paths[0]),('restored',paths[0]),
-            ('historical-theta',paths[1]),('historical-table',paths[2])]:
+            ('historical-theta',paths[1]),('historical-table',paths[2]),
+            ('preserved-theta',repaired[0]),('preserved-table',repaired[1])]:
             folder=out/(label+'-'+stage);folder.mkdir()
             command=[str(py),str(TESTS/'quantization_guard_probe.py'),'--model',source,
                 '--out',str(folder),'--gpu',str(a.gpu),'--repo',str(REPO),
@@ -249,6 +256,10 @@ def quant(a,out):
             r=json.loads((folder/'probe.json').read_text());r.update(environment=label,stage=stage)
             if stage=='baseline' and not any(t in r['quant_method'].lower() for t in ('gptq','marlin')):
                 raise RuntimeError('Baseline is not genuinely quantized; cannot validate a quantization switch: '+label)
+            if stage.startswith('preserved-'):
+                baseline = next(record for record in records
+                                if record['environment']==label and record['stage']=='baseline')
+                require_same_loaded_quantization(baseline, r)
             records.append(r)
     result=quant_decisions(records,out)
     write(out/'quant-report.json',result)
@@ -327,3 +338,4 @@ def main():
 
 
 if __name__=='__main__':main()
+

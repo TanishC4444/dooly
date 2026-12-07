@@ -29,4 +29,6 @@ jobs:
           doolyprof/tests/theta_final_check_test.py
           doolyprof/tests/theta_reuse_test.py
           doolyprof/tests/diagnostic_matrix_test.py
+          doolyprof/tests/model_variants_test.py
           doolyprof/tests/timing_release_matrix_test.py -q
+

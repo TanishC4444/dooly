@@ -100,6 +100,7 @@ def collect(a):
 
 
 def decisions(a):
+    from model_variants import require_same_loaded_quantization
     sys.path.insert(0,str(a.repo))
     from doolyprof.profiler.module import ModuleInfo, ModuleComparator
     from doolyprof.profiler.finput import ProfileInput
@@ -114,6 +115,10 @@ def decisions(a):
         if 'UnquantizedLinearMethod' not in dense['quant_method']:
             raise RuntimeError('Dense control did not load the expected unquantized method: '+env)
         for r in group:
+            if r['stage'].startswith('preserved-'):
+                require_same_loaded_quantization(baseline, r)
+                checks.append(dict(environment=env, stage=r['stage'],
+                                   name='loaded quantization preserved', passed=True))
             if r['stage'].startswith('historical-'):
                 interventions.append(dict(environment=env,stage=r['stage'],before=baseline['quant_method'],
                     after=r['quant_method'],quantization_preserved=r['quant_method']==baseline['quant_method'],
@@ -176,3 +181,4 @@ def main():
 
 
 if __name__=='__main__':main()
+
