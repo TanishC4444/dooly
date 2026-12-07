@@ -179,7 +179,8 @@ budget 512, chunked prefill, disabled prefix caching, auto/BF16 KV and a 2 GiB
 manual cache budget. The actual block size and number of KV blocks are passed
 into the CPU-emulated scheduler and checked after construction. A common
 FlashInfer workspace setting matches the profiler. Profiling covers a larger
-4096-token context envelope for the simulator's aggregated Attention queries;
+4096-token context envelope for the simulator's aggregated Attention queries
+and eight requests to provide enough logits/Sampler points for training;
 small prefill points are added to cover 1/2/3-token chunks. Both arms receive
 the exact same profiling workload points.
 
@@ -214,9 +215,10 @@ profiled feature bounds are rejected. This prevents silent zero-latency/fallback
 operations from being scored as a speed improvement. Held-out feature points
 inside the measured ranges use the existing regression interpolation policy.
 
-The first implementation has CPU audit/integration coverage, including the
-production DoolySim step predictor. CUDA profiling, actual serving and emulator
-compatibility still require the run on mew. TP/EP communication, quantized
+The implementation has CPU audit/integration coverage, including the
+production DoolySim step predictor. Completed paired profiling, actual serving,
+and emulator checks are recorded below; a pass of a smaller training grid does
+not establish completion of the production training grid. TP/EP communication, quantized
 models, MoE serving and other architectures are outside this initial A/B scope.
 
 The vLLM adapter follows the installed-runtime-facing
@@ -230,9 +232,10 @@ The first collection (`20261207-200817`) stopped before profiling: forcing the
 tracing engine to four sequences left no collision-free batch cardinality in
 the taint registry (batch 3 also needs the integer 4 for cumulative lengths).
 The tracing-only engine now admits 32 sequences, allowing the tracer to choose
-its own valid batch. Profiling, actual inference and both simulation arms still
-use the common four-sequence limit. A regression reproduces the original
-registry conflict and verifies the phase separation.
+its own valid batch. Actual inference and both simulation arms retain the common
+four-sequence limit. Profiling was subsequently expanded to eight for the
+training coverage described below. A regression reproduces the original
+registry conflict and verifies phase separation.
 
 ### Synthetic KV allocation correctness
 
