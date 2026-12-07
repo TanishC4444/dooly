@@ -130,3 +130,24 @@ and the model call boundaries in [OLMoE](https://github.com/vllm-project/vllm/bl
 and [Qwen2 MoE](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/model_executor/models/qwen2_moe.py).
 GPU collection must still validate the installed runtime; source inspection and
 CPU tests are not GPU passes.
+
+## First GPU collection: 20261207-083607
+
+The supplied ZIP contains 11 passing CPU tests, four failed canaries, 24 blocked
+timing processes and zero timing blocks. All 32 recorded canary failures came
+from the requested-expert-set assertion comparing native int32 router IDs with
+int64 oracle IDs (used by scatter_). It failed at each baseline before output
+replay comparisons; this is not evidence of incorrect MoE output or a timer
+ranking. Model loading and layer discovery succeeded for both model families
+and both precisions.
+
+The requested-set check now accepts int32/int64 indices and promotes both to
+int64 before comparing exact per-token sets. It rejects noninteger IDs and
+incorrect values. The separate graph-versus-eager routing comparison remains
+strict about native dtype and values. Passing check records retain both index
+dtypes. A CPU regression reproduces the mixed-width case and verifies that
+wrong experts and native graph/eager dtype differences still fail.
+
+Start a new output directory after updating the branch. Existing PR/Attention
+evidence does not need rerunning. MoE replay correctness and timing remain
+unvalidated until the corrected GPU collection completes.

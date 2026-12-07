@@ -38,6 +38,20 @@ def tolerance(dtype):
     return dict(rtol=.02, atol=.002) if dtype == 'bfloat16' else dict(rtol=.003, atol=.0005)
 
 
+def check_requested_experts(actual, requested):
+    """Compare integer expert sets without imposing the oracle's index width.
+
+    Requested IDs are int64 for scatter_; vLLM may return int32 indices.
+    Promote both to int64 so comparison stays exact and never narrows IDs.
+    Graph-versus-eager comparisons still require matching native dtypes.
+    """
+    import torch
+    if actual.dtype not in (torch.int32, torch.int64) or requested.dtype not in (torch.int32, torch.int64):
+        raise AssertionError('Expert IDs must be int32 or int64')
+    torch.testing.assert_close(actual.to(torch.int64).sort(-1).values,
+                               requested.to(torch.int64).sort(-1).values, rtol=0, atol=0)
+
+
 def check_result(actual, expected, ids, expected_ids, weights, expected_weights, dtype):
     import torch
     if not actual or len(actual) != len(expected):
@@ -178,7 +192,7 @@ def collect(a):
                                 before_hidden.copy_(hidden); before_logits.copy_(logits)
                                 eager, ew, ei = call()
                                 eager = [t.clone() for t in eager]; ew, ei = ew.clone(), ei.clone()
-                                torch.testing.assert_close(ei.sort(-1).values, expected_ids.sort(-1).values, rtol=0, atol=0)
+                                check_requested_experts(ei, expected_ids)
                                 torch.testing.assert_close(hidden, before_hidden, rtol=0, atol=0)
                                 torch.testing.assert_close(logits, before_logits, rtol=0, atol=0)
                                 graph.replay(); torch.cuda.synchronize()
@@ -198,6 +212,7 @@ def collect(a):
                                     if not stale_rejected:
                                         raise AssertionError('Negative control insensitive: stale output would pass tolerance')
                                 checks.append(dict(tokens=nt, mode=mode, revision=revision, passed=True,
+                                    expert_ids_dtype=str(ei.dtype), requested_ids_dtype=str(expected_ids.dtype),
                                     distinct_experts=int(ei.unique().numel()), stale_output_rejected=stale_rejected,
                                     max_output_abs_error=max(float((x-y).abs().max()) for x,y in zip(captured,eager)),
                                     same_graph=True, recaptured=False))

@@ -7,11 +7,25 @@ import unittest
 from unittest.mock import patch
 
 import torch
-from doolyprof.tests.moe_replay_probe import routing_ids, check_result, REVISIONS, initialize_expert_weights
+from doolyprof.tests.moe_replay_probe import routing_ids, check_result, REVISIONS, initialize_expert_weights, check_requested_experts
 from doolyprof.tests.moe_replay_matrix import expected_blocks, summarize, main
 
 
 class MoEReplayTest(unittest.TestCase):
+    def test_requested_expert_sets_allow_native_int32_but_remain_exact(self):
+        requested=torch.tensor([[0,1],[2,3]],dtype=torch.int64)
+        native=requested.flip(-1).to(torch.int32)
+        check_requested_experts(native,requested)
+        check_requested_experts(requested,native)
+        with self.assertRaises(AssertionError):check_requested_experts(native+4,requested)
+        with self.assertRaises(AssertionError):check_requested_experts(native.float(),requested)
+        with self.assertRaises(AssertionError):check_requested_experts(native[:1],requested)
+        # Only the independent requested-set oracle ignores index width.
+        # A graph changing the router's native dtype must still be rejected.
+        output=[torch.ones(2,4)];weights=torch.full((2,2),.5)
+        with self.assertRaises(AssertionError):
+            check_result(output,output,native,requested.flip(-1),weights,weights,'bfloat16')
+
     def test_dummy_expert_initialization_handles_inference_parameters(self):
         layer=torch.nn.Module()
         with torch.inference_mode():
