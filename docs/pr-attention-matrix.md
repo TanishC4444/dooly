@@ -1,0 +1,128 @@
+# PR acceptance, quantized variant preservation, and Attention timer accuracy
+
+This matrix has three independent outcomes: PR acceptance, installed-workflow
+preservation, and Attention accuracy diagnostics. A preservation failure remains a failure even if the
+execution fingerprint correctly notices that quantization was lost. A smaller
+time is not, by itself, a more accurate measurement.
+
+## Run
+
+On mew, with the chosen GPU idle:
+
+```bash
+cd "$HOME/dooly-execution-fingerprint"
+git pull --ff-only origin execution-fingerprint
+DOOLY_PY="$HOME/.venvs/dooly-vllm-0310/bin/python"
+"$DOOLY_PY" -m pip install -r requirements-test.txt
+"$DOOLY_PY" doolyprof/tests/pr_attention_matrix.py --gpu 1
+```
+
+Use tmux for this collection. The command creates a new directory and prints
+its report path. `report.json` updates as stages finish. Child commands, logs,
+GPU snapshots and per-stage JSON remain in that directory. Production profiling
+defaults, existing databases, model caches and the installed campaign runner
+are not edited. This code requires the current vLLM 0.31 environment; adapter
+or backend incompatibility fails explicitly rather than becoming a graph pass.
+
+You may run only `--phase pr` or `--phase attention`. Resume with `--resume PATH`
+and the same matrix dimensions instead of `--out`. Completed stages are retained;
+failed stages are retained as evidence and are not automatically rerun. The
+source digest must match. Use a new output after a code fix.
+
+## Stage 1: verify the PR as it stands
+
+| Panel | Actual check | Pass requirement |
+|---|---|---|
+| CPU contracts | Fingerprint, noninterference, theta, parser, DB scheduling and harness tests | All selected pytest tests pass |
+| Native reuse | Actual trace, resolver, profiler and SQLite writer | Baseline measured; repeat reused; inserted copy remeasured; repeat reused; original restored and reused |
+| Scoped theta | Actual vanilla RoPE and native measurement/reuse | Theta alias shares timing only in supported scope; copy still splits; semantic state preserved |
+| Broad execution | Seven families, two dtypes, layouts, token sizes and copy/cast/noise controls | Stable attribution, numerical/input preservation, expected scheduling; three processes by default |
+| Installed variant builder | Run the actual campaign `worker.native` up to its first subprocess launch, which is intercepted | Only the declared theta/table field changes; quantization and auxiliary files stay intact |
+| PR variant builder | Run the PR's corrected `model_variants.build_variant` on the same source | Preserve the complete source config and non-weight sidecars |
+| Loaded variant | Load original and generated models using current vLLM; inspect real QKV layers | Quantization method, parameter schema and QKV execution remain preserved |
+
+The default variant source is the original Qwen0.5B GPTQ job
+`factorial-5c5e79fa933972fe4836e9cd`. The test uses the original job's metadata as
+the installed worker does; that panel does not quietly replace it with a corrected
+source config. Separately, it tests the corrected PR builder, which deliberately
+reads the complete source config. `builder-audit.json` records source, metadata
+and generated quantization fields. If the external runner has not adopted the
+new builder, its preservation panel should fail even when PR acceptance passes.
+
+Add original completed AWQ/FP8 job IDs with `--quant-jobs ID1 ID2 ...` to extend
+preservation coverage. One GPTQ case is not advertised as coverage of every
+quantization family. Dummy-weight loading tests implementation preservation,
+not accuracy of real checkpoint weights. Independent Attention stages continue
+after a failed preservation panel so the collection remains useful.
+
+## Stage 2: Attention matrix
+
+Defaults: Qwen2.5 0.5B and 7B, FLASH_ATTN v2 and FLASHINFER, BF16 and FP16
+activations with auto KV dtype, three independent engine processes per cell.
+
+| Workload | Batch | Query tokens per request | Existing KV tokens per request |
+|---|---:|---:|---:|
+| Tiny prefill | 1 | 1 | 0 |
+| Prefill | 1 | 128 | 0 |
+| Larger prefill | 1 | 512 | 0 |
+| Chunked prefill | 1 | 128 | 2,048 |
+| Short decode | 1 | 1 | 128 |
+| Decode | 1 | 1 | 2,048 |
+| Long-context decode | 1 | 1 | 8,192 |
+| Batched decode | 8 | 1 | 2,048 |
+
+Each cell uses warmups 5/100, CPU pause 0/200 microseconds, three timing blocks,
+and busy/graph/ordinary-event methods. Defaults give 24 engine processes and
+6,912 requested method blocks. Each method retains raw samples; graph samples
+are normalized per operation. Method order rotates by process and block.
+The pause is a deliberate sensitivity control, not an assumed serving delay.
+
+The layer uses actual vLLM Attention, cache bindings and metadata builders.
+Controlled metadata assigns unique physical blocks so unrelated requests do
+not accidentally alias. It builds one consistent context and slot mapping;
+this is not a claim that every production metadata-construction path is correct.
+Shapes are separately captured rather than replayed through a graph for a
+different shape. Inputs have explicit contiguous layout in this panel.
+
+## Correctness gate before graph timing is eligible
+
+For every workload, retain captured output tensors and replay after:
+
+1. Changing Q/K/V values at the same addresses.
+2. Changing initial KV contents, then repeating with another set of values.
+3. Moving requests to disjoint physical KV blocks and updating slot mappings.
+
+A fresh eager metadata build supplies the current-state reference. Compare
+outputs using explicit BF16 tolerances (rtol .02, atol .002) or FP16 tolerances
+(rtol .003, atol .0005). Compare the entire cache exactly after each call,
+including locations that should stay unchanged. Record maximum output error.
+Any capture, output, state-update or mapping failure makes graph timing
+ineligible for that workload; it is not an automatic eager fallback success.
+
+## What "more accurate" means here
+
+The same callable is compared against two named fixed-layer targets:
+
+| Reference | Measurement | Meaning |
+|---|---|---|
+| Eager event window | One CUDA event interval over 100 normal calls | Elapsed device interval with eager submission gaps |
+| Eager wall window | Synchronized host wall time over those calls | Completed eager layer-loop elapsed time, including host submission |
+| Graph window | Independent capture of 100 calls, ten replay measurements | Amortized fixed-graph layer cost |
+
+For each candidate timer, record `abs(measured / reference - 1)` against each
+reference. `attention-summary.json` retains model/backend/dtype/workload/pause/
+warmup/method groups, process counts and block ranges. Do not pool all workloads
+into a single winner or treat a graph-window match as eager-serving accuracy.
+Graph batches replay repeated fixed inputs; they are not arbitrary sequences
+of serving requests. The longer graph reference checks batching/launch effects,
+not an independent hardware ground-truth clock.
+
+The deliberate host pause should affect eager elapsed references while it is
+not replayed by a CUDA graph. That difference is expected; it is not a GPU
+precision or fingerprint failure. These results can guide the timer used for
+operation GPU-cost profiling versus eager elapsed-layer modeling. Full-model
+scheduler/serving prediction validation remains a separate gate.
+
+`report.json` reports PR acceptance, installed-workflow preservation, and
+Attention correctness/collection separately. It never automatically approves a production timer switch or mixes
+timings into an existing measurement database.
