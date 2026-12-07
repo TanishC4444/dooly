@@ -183,8 +183,8 @@ def actual(c):
     return all_results
 
 
-def strict_predictor(predictor):
-    if not predictor.model_operations or predictor.model_collectives:
+def strict_predictor(predictor,collective_bounds=None):
+    if not predictor.model_operations or (predictor.model_collectives and not collective_bounds):
         raise IncompletePrediction('Need a complete single-GPU operation inventory without collectives')
     cache=predictor.latency_predictor.predictions
     for (op,sig),count in predictor.model_operations.items():
@@ -194,7 +194,9 @@ def strict_predictor(predictor):
             raise IncompletePrediction('Missing required predictor: '+str(keys))
     import sqlite3
     con=sqlite3.connect(predictor.db_path);con.row_factory=sqlite3.Row
-    bounds={};request_axes=set()
+    bounds=dict(collective_bounds or {});request_axes=set()
+    for key in bounds:
+        if key not in cache or not cache[key]:raise IncompletePrediction('Missing collective predictor: '+key)
     try:
         for (op,sig),_ in predictor.model_operations.items():
             rows=[dict(r) for r in con.execute('SELECT * FROM results WHERE signature_hash=?',(sig,))]
@@ -243,6 +245,8 @@ def strict_predictor(predictor):
             expected=({f'{op}_prefill_{sig[:8]}',f'{op}_decode_{sig[:8]}'}
                       if (op,sig) in predictor.context_split_ops else {f'{op}_{sig[:8]}'})
             if not calls & expected:raise IncompletePrediction('Operation silently omitted: '+str(expected))
+        if set(collective_bounds or {})-calls:
+            raise IncompletePrediction('Collective silently omitted: '+str(set(collective_bounds)-calls))
         if not math.isfinite(value) or value<=0:raise IncompletePrediction('Invalid/fallback step prediction')
         return value
     predictor.estimate_step_latency=step

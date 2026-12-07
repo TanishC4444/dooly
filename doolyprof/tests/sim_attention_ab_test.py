@@ -43,6 +43,24 @@ def fixture(root):
 
 
 class SimAttentionABTest(unittest.TestCase):
+    def test_collective_predictions_require_coverage_and_cannot_be_omitted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db,_,_=fixture(Path(tmp))
+            latency=SimpleNamespace(predictions={'linear_bbbbbbbb':{(2,):1},'all_reduce_dimNone_ndims2':{(2,):1}},
+                predict_simple=lambda operation_name,num_tokens=None:1.)
+            p=SimpleNamespace(model_operations={('linear','b'*16):1},model_collectives=[('all_reduce',None,2,1)],
+                context_split_ops=set(),latency_predictor=latency,db_path=str(db))
+            p.estimate_step_latency=lambda scheduled:sum(p.latency_predictor.predict_simple(k,num_tokens=2)
+                for k in ['linear_bbbbbbbb','all_reduce_dimNone_ndims2'])
+            strict_predictor(p,collective_bounds={'all_reduce_dimNone_ndims2':{'num_tokens':(1,4)}})
+            scheduled=replay_scheduler_output(dict(total_tokens=2,prefill=[],decode=[128,128]))
+            self.assertEqual(p.estimate_step_latency(scheduled),2)
+            original=latency.predict_simple
+            def omit(operation_name,*a,**kw):
+                return original(operation_name,*a,**kw) if operation_name.startswith('linear') else 1.
+            latency.predict_simple=omit
+            with self.assertRaises(IncompletePrediction):p.estimate_step_latency(scheduled)
+
     def test_profile_reuse_rejects_changed_measurements_and_capacity(self):
         from doolyprof.tests.sim_attention_ab_reuse import profiling_digest,source_digest,compatible_profile
         files={'doolyprof/profiler/profiler.py':b'timer',
