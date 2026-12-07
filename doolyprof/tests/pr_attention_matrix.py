@@ -6,13 +6,16 @@ independent Attention evidence can still be collected. Production is unchanged.
 import argparse
 from collections import defaultdict
 from datetime import datetime,timezone
+from concurrent.futures import ThreadPoolExecutor,as_completed
 import hashlib
 import itertools
 import json
 import os
+import queue
 from pathlib import Path
 import statistics
 import sys
+import threading
 import traceback
 
 REPO=Path(__file__).resolve().parents[2]
@@ -36,10 +39,42 @@ def attention_cells(models,backends,dtypes,processes):
     return itertools.product(models,backends,dtypes,range(processes))
 
 
+def run_gpu_queue(jobs,gpus,run,cancel):
+    """One serial queue per physical GPU; independent GPU queues run together.
+
+    Optional third job field pins repeated Attention cases to a GPU. Unpinned
+    PR tasks are taken by the next free GPU. No process shares its assigned GPU
+    with another process launched by this coordinator.
+    """
+    if not gpus or len(set(gpus))!=len(gpus) or min(gpus)<0:
+        raise ValueError('GPU IDs must be distinct nonnegative integers')
+    shared=queue.Queue()
+    pinned={gpu:queue.Queue() for gpu in gpus}
+    for job in jobs:
+        if len(job)==3:
+            if job[2] not in pinned:raise ValueError('Task pinned to an unselected GPU')
+            pinned[job[2]].put(job[:2])
+        else:shared.put(job)
+    def worker(gpu):
+        while not cancel.is_set():
+            try:job=pinned[gpu].get_nowait()
+            except queue.Empty:
+                try:job=shared.get_nowait()
+                except queue.Empty:return
+            run(*job,gpu_id=gpu)
+    with ThreadPoolExecutor(max_workers=len(gpus)) as pool:
+        futures=[pool.submit(worker,gpu) for gpu in gpus]
+        try:
+            for future in as_completed(futures):future.result()
+        except BaseException:
+            cancel.set()
+            raise
+
+
 def summarize(rows):
     groups=defaultdict(list)
     for row in rows:
-        key=tuple(row[k] for k in ('model','backend','dtype','workload','gap_us','warmup','method'))
+        key=tuple(row[k] for k in ('model','backend','dtype','workload','gap_us','warmup','method'))+(row.get('physical_gpu',-1),)
         groups[key].append(row)
     result=[]
     for key,values in sorted(groups.items()):
@@ -48,6 +83,7 @@ def summarize(rows):
                 if any(v[target] is not None for v in values) else None
                 for target in ('eager_event_relative_error','eager_wall_relative_error','graph_relative_error')}
         result.append(dict(condition=key,blocks=len(values),processes=len({v['process'] for v in values}),
+            physical_gpu=key[-1],
             median_us=statistics.median(medians),min_block_us=min(medians),max_block_us=max(medians),
             median_relative_errors=errors,
             graph_correctness_passed=all(v['graph_correctness_passed'] for v in values)))
@@ -57,7 +93,9 @@ def summarize(rows):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--phase',choices=['all','pr','attention'],default='all')
-    p.add_argument('--gpu',type=int,default=0)
+    devices=p.add_mutually_exclusive_group()
+    devices.add_argument('--gpu',type=int,default=None)
+    devices.add_argument('--gpus',type=int,nargs='+',help='One isolated benchmark queue per physical GPU')
     p.add_argument('--out',type=Path)
     p.add_argument('--resume',type=Path)
     p.add_argument('--processes',type=int,default=3)
@@ -70,6 +108,11 @@ def main():
     p.add_argument('--quant-jobs',nargs='+',default=['factorial-5c5e79fa933972fe4836e9cd'],
                    help='Completed original embedded-quantized campaign job IDs; add AWQ/FP8 jobs explicitly')
     a=p.parse_args()
+    gpus=a.gpus or [a.gpu if a.gpu is not None else 0]
+    if len(set(gpus))!=len(gpus) or min(gpus)<0:
+        p.error('GPU IDs must be distinct nonnegative integers')
+    a.gpu=gpus[0]
+    a.gpus=gpus
     if a.processes<2 or a.blocks<1 or a.resume and a.out:
         p.error('At least two processes and positive blocks required; --resume and --out are exclusive')
     from doolyprof.tests.diagnostic_matrix import require_idle,run_child,gpu_snapshot
@@ -79,7 +122,7 @@ def main():
     if a.resume:
         saved=json.loads((root/'plan.json').read_text())['arguments']
         current=json.loads(json.dumps(vars(a),default=str))
-        for key in ('models','backends','dtypes','processes','blocks','quant_jobs','runner','campaign'):
+        for key in ('models','backends','dtypes','processes','blocks','quant_jobs','runner','campaign','gpus'):
             if saved[key]!=current[key]:
                 raise RuntimeError('Resume dimensions/inputs changed: '+key)
         previous=json.loads((root/'report.json').read_text())
@@ -95,34 +138,52 @@ def main():
             no_production_timer_or_cache_changes=True))
     env=dict(os.environ,DOOLY_EXECUTION_FINGERPRINT='1',VLLM_ENABLE_V1_MULTIPROCESSING='0')
     env.pop('PYTHONPATH',None)
+    lock=threading.RLock()
+    cancel=threading.Event()
     def report():
-        write(root/'report.json',dict(collection_complete=False,source_digest=identity,tasks=tasks))
-    def run(label,command,gpu=True):
-        if label in tasks:
-            if tasks[label]['passed']:
-                print('Keeping completed',label,flush=True)
+        with lock:
+            temporary=root/'report.json.tmp'
+            write(temporary,dict(collection_complete=False,source_digest=identity,tasks=tasks))
+            temporary.replace(root/'report.json')
+    def run(label,command,gpu=True,gpu_id=None):
+        with lock:
+            if label in tasks:
+                if tasks[label]['passed']:
+                    print('Keeping completed',label,flush=True)
+                    return
+                print('Keeping failed evidence',label,'(use a new output to repeat)',flush=True)
                 return
-            print('Keeping failed evidence',label,'(use a new output to repeat)',flush=True)
-            return
         logs=root/('logs-'+label);logs.mkdir()
         output=root/label
         command=[str(output) if part=='{OUT}' else str(part) for part in command]
-        tasks[label]=dict(passed=False,status='running',command=command,output=str(output))
-        report();print('Running',label,flush=True)
+        selected=a.gpu if gpu_id is None else gpu_id
+        child_env=dict(env)
+        if gpu:
+            command[command.index('--gpu')+1]=str(selected)
+            child_env['CUDA_VISIBLE_DEVICES']=str(selected)
+        with lock:
+            tasks[label]=dict(passed=False,status='running',command=command,output=str(output),
+                              physical_gpu=selected if gpu else None)
+            report()
+        print('Running',label,'on GPU '+str(selected) if gpu else '(CPU)',flush=True)
         try:
             if gpu:
-                write(logs/'gpu-before.json',dict(snapshot=require_idle(a.gpu)))
-            run_child(command,env,logs,REPO,timeout_seconds=43200)
+                write(logs/'gpu-before.json',dict(snapshot=require_idle(selected)))
+            run_child(command,child_env,logs,REPO,timeout_seconds=43200,cancel_event=cancel)
             if output.exists() and (output/'report.json').exists():
                 result=json.loads((output/'report.json').read_text())
                 if not any(result.get(k) is True for k in ('pass','passed')):
                     raise RuntimeError('Child completed without an acceptance pass')
             if gpu:
-                write(logs/'gpu-after.json',dict(snapshot=gpu_snapshot(a.gpu)))
-            tasks[label].update(passed=True,status='passed')
-        except Exception:
-            tasks[label].update(passed=False,status='failed',error=traceback.format_exc())
-        report()
+                write(logs/'gpu-after.json',dict(snapshot=gpu_snapshot(selected)))
+            with lock:tasks[label].update(passed=True,status='passed')
+        except BaseException as exc:
+            with lock:tasks[label].update(passed=False,status='cancelled' if isinstance(exc,KeyboardInterrupt)
+                                          else 'failed',error=traceback.format_exc())
+            if isinstance(exc,(KeyboardInterrupt,SystemExit)):
+                cancel.set()
+                raise
+        finally:report()
     py=sys.executable
     if a.phase in ('pr','all'):
         cpu=['execution_fingerprint_test.py','execution_noninterference_test.py','execution_broad_check_test.py',
@@ -130,18 +191,22 @@ def main():
              'theta_final_check_test.py','diagnostic_matrix_test.py','timing_release_matrix_test.py',
              'model_variants_test.py','pr_attention_matrix_test.py']
         run('pr-cpu',[py,'-m','pytest',*[str(TESTS/n) for n in cpu],'-q'],gpu=False)
-        run('pr-native',[py,TESTS/'native_execution_integration.py','--gpu',a.gpu,'--out','{OUT}'])
-        run('pr-theta',[py,TESTS/'theta_reuse_integration.py','--gpu',a.gpu,'--out','{OUT}'])
-        run('pr-broad',[py,TESTS/'execution_broad_check.py','--gpu',a.gpu,'--repeats',a.processes,'--out','{OUT}'])
+        jobs=[('pr-native',[py,TESTS/'native_execution_integration.py','--gpu',a.gpu,'--out','{OUT}']),
+              ('pr-theta',[py,TESTS/'theta_reuse_integration.py','--gpu',a.gpu,'--out','{OUT}']),
+              ('pr-broad',[py,TESTS/'execution_broad_check.py','--gpu',a.gpu,'--repeats',a.processes,'--out','{OUT}'])]
         for i,jid in enumerate(a.quant_jobs):
-            run('pr-quant-variant-'+str(i),[py,TESTS/'quantized_variant_check.py','--campaign',a.campaign,
-                '--runner',a.runner,'--job',jid,'--builder','pr','--gpu',a.gpu,'--out','{OUT}'])
-            run('workflow-quant-variant-'+str(i),[py,TESTS/'quantized_variant_check.py','--campaign',a.campaign,
-                '--runner',a.runner,'--job',jid,'--builder','installed','--gpu',a.gpu,'--out','{OUT}'])
+            jobs.append(('pr-quant-variant-'+str(i),[py,TESTS/'quantized_variant_check.py','--campaign',a.campaign,
+                '--runner',a.runner,'--job',jid,'--builder','pr','--gpu',a.gpu,'--out','{OUT}']))
+            jobs.append(('workflow-quant-variant-'+str(i),[py,TESTS/'quantized_variant_check.py','--campaign',a.campaign,
+                '--runner',a.runner,'--job',jid,'--builder','installed','--gpu',a.gpu,'--out','{OUT}']))
+        run_gpu_queue(jobs,gpus,run,cancel)
     if a.phase in ('attention','all'):
+        jobs=[]
         for i,(model,backend,dtype,process) in enumerate(attention_cells(a.models,a.backends,a.dtypes,a.processes)):
-            run('attention-'+str(i),[py,TESTS/'attention_accuracy_probe.py','--model',model,'--backend',backend,
-                '--dtype',dtype,'--process',process,'--blocks',a.blocks,'--gpu',a.gpu,'--out','{OUT}'])
+            jobs.append(('attention-'+str(i),[py,TESTS/'attention_accuracy_probe.py','--model',model,'--backend',backend,
+                '--dtype',dtype,'--process',process,'--blocks',a.blocks,'--gpu',a.gpu,'--out','{OUT}'],
+                gpus[process%len(gpus)]))
+        run_gpu_queue(jobs,gpus,run,cancel)
     rows=[]
     for folder in root.glob('attention-*'):
         file=folder/'timings.jsonl'

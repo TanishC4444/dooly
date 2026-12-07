@@ -1,6 +1,10 @@
 import copy
 import unittest
-from doolyprof.tests.pr_attention_matrix import attention_cells,summarize
+from pathlib import Path
+import sys
+import tempfile
+import threading
+from doolyprof.tests.pr_attention_matrix import attention_cells,summarize,run_gpu_queue
 from doolyprof.tests.quantized_variant_check import preservation
 from doolyprof.tests.attention_accuracy_probe import relative_error
 
@@ -38,6 +42,46 @@ class PRAttentionMatrixTest(unittest.TestCase):
         self.assertEqual(len(result),4)
         self.assertTrue(all(r['median_relative_errors']['graph_relative_error'] is None for r in result))
         self.assertTrue(all(not r['graph_correctness_passed'] for r in result))
+
+    def test_gpu_queues_overlap_but_never_share_one_device(self):
+        barrier=threading.Barrier(2)
+        lock=threading.Lock()
+        active={0:0,1:0}
+        seen=[]
+        def run(label,command,gpu_id):
+            with lock:
+                active[gpu_id]+=1
+                self.assertEqual(active[gpu_id],1)
+                seen.append((label,gpu_id))
+            barrier.wait(timeout=5)
+            with lock:active[gpu_id]-=1
+        jobs=[('r0',[],0),('r1',[],1),('r2',[],0),('r3',[],1)]
+        run_gpu_queue(jobs,[0,1],run,threading.Event())
+        self.assertEqual(sorted(seen),[('r0',0),('r1',1),('r2',0),('r3',1)])
+
+    def test_duplicate_gpu_ids_cannot_launch_overlapping_queues(self):
+        with self.assertRaises(ValueError):
+            run_gpu_queue([], [0,0], lambda *a,**k:None,threading.Event())
+
+    def test_cancellation_stops_own_child_process(self):
+        from doolyprof.tests.diagnostic_matrix import run_child
+        cancel=threading.Event()
+        trigger=threading.Timer(.1,cancel.set)
+        with tempfile.TemporaryDirectory() as temp:
+            trigger.start()
+            try:
+                with self.assertRaises(KeyboardInterrupt):
+                    run_child([sys.executable,'-c','import time; time.sleep(30)'],{},Path(temp),
+                              Path(temp),timeout_seconds=10,cancel_event=cancel)
+            finally:trigger.cancel()
+
+    def test_summaries_do_not_pool_devices(self):
+        row=dict(model='m',backend='fa',dtype='bf16',workload=0,gap_us=0,warmup=100,method='graph',
+                 process=0,measured_us=10,eager_event_relative_error=.9,eager_wall_relative_error=.9,
+                 graph_relative_error=.01,graph_correctness_passed=True)
+        result=summarize([dict(row,physical_gpu=0),dict(row,physical_gpu=1)])
+        self.assertEqual(len(result),2)
+        self.assertEqual({r['physical_gpu'] for r in result},{0,1})
 
 
 if __name__=='__main__':unittest.main()

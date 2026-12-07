@@ -24,6 +24,31 @@ defaults, existing databases, model caches and the installed campaign runner
 are not edited. This code requires the current vLLM 0.31 environment; adapter
 or backend incompatibility fails explicitly rather than becoming a graph pass.
 
+### Use both GPUs without contaminating a measurement
+
+```bash
+"$DOOLY_PY" doolyprof/tests/pr_attention_matrix.py --gpus 0 1 --processes 6
+```
+
+This creates one serial benchmark queue per physical GPU and runs the two
+queues concurrently. No two benchmark processes from this coordinator share a
+GPU. PR GPU panels use the next available queue; the Attention repetitions are
+pinned by process index modulo GPU count. Six repetitions therefore give three
+independent engine processes on each GPU for every model/backend/dtype case.
+That configuration requests 48 Attention processes and 13,824 method blocks.
+Single-GPU `--gpu` remains supported.
+
+Results and summaries retain physical GPU IDs, and each task retains its UUID
+snapshot. Measurements from different GPUs are not pooled into one summary.
+Parallel engines still share host CPU/memory resources, so compare recorded
+eager-window references within the same task. A single-GPU run remains useful
+for checking host contention. Ctrl-C cancels the coordinator's child process
+groups; it does not stop unrelated work.
+
+Small-kernel tests, deliberate CPU pauses and engine setup naturally prevent
+continuous 100% GPU utilization. Adding unrelated kernels or concurrent tests
+on the same GPU to raise that percentage would change the experiment.
+
 You may run only `--phase pr` or `--phase attention`. Resume with `--resume PATH`
 and the same matrix dimensions instead of `--out`. Completed stages are retained;
 failed stages are retained as evidence and are not automatically rerun. The

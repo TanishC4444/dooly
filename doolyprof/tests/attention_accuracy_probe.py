@@ -88,6 +88,7 @@ def collect(a):
         raise RuntimeError('Graph capture fell back to ordinary events')
     timer._profile_standard = reject
     write(a.out/'runtime.json', dict(model=a.model, backend=a.backend, dtype=a.dtype,
+        physical_gpu=a.gpu,
         torch=torch.__version__, vllm=vllm.__version__, layer=name,
         gpu=torch.cuda.get_device_name(0), head_size=layer.head_size,
         heads=layer.num_heads, kv_heads=layer.num_kv_heads,
@@ -246,6 +247,7 @@ def collect(a):
                                 measured = statistics.median(samples)*1000
                                 row = dict(**descriptor, gap_us=gap_us, warmup=warmup,
                                     process=a.process, block=block, method=method, samples_ms=samples,
+                                    physical_gpu=a.gpu,
                                     actual_method=method,operations_per_sample=10 if method=='graph' else 1,
                                     measured_us=measured, eager_event_reference_us=eager_event_us,
                                     eager_wall_reference_us=eager_wall_us, graph_reference_us=graph_reference,
