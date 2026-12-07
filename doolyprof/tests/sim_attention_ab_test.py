@@ -43,6 +43,19 @@ def fixture(root):
 
 
 class SimAttentionABTest(unittest.TestCase):
+    def test_profile_reuse_rejects_changed_measurements_and_capacity(self):
+        from doolyprof.tests.sim_attention_ab_reuse import profiling_digest,source_digest,compatible_profile
+        files={'doolyprof/profiler/profiler.py':b'timer',
+               'doolyprof/tests/sim_attention_ab_hooks.py':b'pairing',
+               'doolyprof/tests/sim_attention_ab_worker.py':b'actual adapter'}
+        changed=dict(files);changed['doolyprof/tests/sim_attention_ab_worker.py']=b'fixed actual adapter'
+        self.assertNotEqual(source_digest(files),source_digest(changed))
+        self.assertEqual(profiling_digest(files),profiling_digest(changed))
+        changed['doolyprof/tests/sim_attention_ab_hooks.py']=b'new timer'
+        self.assertNotEqual(profiling_digest(files),profiling_digest(changed))
+        self.assertTrue(compatible_profile(dict(profile_num_seqs=8),dict(profile_num_seqs=8)))
+        self.assertFalse(compatible_profile(dict(profile_num_seqs=4),dict(profile_num_seqs=8)))
+
     def test_scheduler_observer_preserves_runtime_arguments(self):
         record=dict(total_tokens=512,prefill=[[512,0]],decode=[])
         output=replay_scheduler_output(record);seen=[];batches=[];observer=[0.]

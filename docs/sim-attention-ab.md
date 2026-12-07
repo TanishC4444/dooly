@@ -265,3 +265,22 @@ recorded in both `simulation-config-*.json` files. Non-Attention timing values,
 trained models and caches remain identical. The result compares Attention
 timers under this shared input correction; it is not an unmodified stock
 DoolySim prediction. Profile-range checks remain strict.
+
+### Reusing completed profiling after an inference-adapter fix
+
+A failed downstream stage need not discard paired GPU measurements. Supply
+`--reuse-profile-results ROOT --reuse-profile-revision REVISION` on a new run.
+The revision must reproduce the original collection's complete Python source
+digest, and its profiling implementation must match the current profiler,
+tracer, CLI, paired-timer hook and supporting measurement code. Model, backend,
+physical GPU and profiling capacities must also match. Only completed audited
+profiling stages qualify. A private copy is re-audited, including every paired
+baseline latency; `profile-reuse.json` records its provenance. Actual inference,
+training and simulation run afresh. Changed profiling code/settings require
+fresh measurements. This does not relax the stricter whole-run `--resume` rule.
+
+For the completed profiles in collection `20261207-202710`, the original source
+revision is `f3228a1`. Later inference fixes normalize chat-template token IDs and
+forward the scheduler's throttle argument through the batch recorder. Direct
+validation completed all 12 practical inference repetitions and all 27 stream
+repetitions on each backend before the next full pipeline retry.

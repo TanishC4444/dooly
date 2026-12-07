@@ -47,8 +47,18 @@ def run_case(config):
         env.pop(key,None)
     try:
         write(out/'status.json',dict(stage='profiling',passed=False))
-        write(out/'gpu-before-profile.json',dict(snapshot=require_idle(c['gpu'])))
-        profile=out/'profile';profile.mkdir()
+        profile=out/'profile'
+        reuse=c.get('reuse_profile')
+        if reuse:
+            import sqlite3
+            prior=Path(reuse['output'])
+            shutil.copytree(prior/'profile',profile)
+            with sqlite3.connect(prior/'current.db') as source,sqlite3.connect(out/'current.db') as target:
+                source.backup(target)
+            write(out/'profile-reuse.json',reuse)
+        else:
+            write(out/'gpu-before-profile.json',dict(snapshot=require_idle(c['gpu'])))
+            profile.mkdir()
         hook=dict(c,out=str(profile),repo=str(REPO));hookfile=out/'hook-config.json';write(hookfile,hook)
         profile_env=dict(env,DOOLY_ATTENTION_AB_CONFIG=str(hookfile),
                          PYTHONPATH=str(REPO/'doolyprof/tests/sim_ab_bootstrap'))
@@ -58,7 +68,7 @@ def run_case(config):
              '--max-num-batched-tokens',str(c['token_budget']),'--gpu-memory-cap','.8',
              '--tracer-args=--batch-size 3 --max-model-len '+str(c['profile_context'])]
         if c['backend']=='FLASH_ATTN':cmd += ['--flash-attn-version','2']
-        child(cmd,profile_env,out/'logs-profile')
+        if not reuse:child(cmd,profile_env,out/'logs-profile')
         if (profile/'attention-pair-failures.jsonl').exists():raise RuntimeError('Paired Attention failures recorded')
         inventory=audit_db(out/'current.db')
         intervention=make_graph_db(out/'current.db',out/'graph.db',profile/'attention-pairs.jsonl')
@@ -126,6 +136,8 @@ def main():
     p.add_argument('--out',type=Path)
     p.add_argument('--resume',type=Path)
     p.add_argument('--resume-latest',action='store_true')
+    p.add_argument('--reuse-profile-results',type=Path,help='Retain completed paired profiles from a prior collection')
+    p.add_argument('--reuse-profile-revision',help='Git revision matching the prior collection source digest')
     p.add_argument('--status',action='store_true',help='Show the latest comparison without starting work')
     p.add_argument('--case-config',type=Path,help=argparse.SUPPRESS)
     a=p.parse_args()
@@ -148,6 +160,12 @@ def main():
         if a.resume or a.out:p.error('--resume-latest cannot be combined with --out/--resume')
         from doolyprof.tests.pack_diagnostics import latest_run
         a.resume=latest_run('dooly-sim-attention-')
+    if bool(a.reuse_profile_results)!=bool(a.reuse_profile_revision):
+        p.error('Profile reuse requires both --reuse-profile-results and --reuse-profile-revision')
+    profiles=[]
+    if a.reuse_profile_results:
+        from doolyprof.tests.sim_attention_ab_reuse import validated_profiles
+        profiles=validated_profiles(REPO,a.reuse_profile_results,a.reuse_profile_revision)
     if min(a.gpus)<0 or a.requests<2 or a.repeats<1 or (a.out and a.resume):p.error('Invalid dimensions/output options')
     for xs in (a.gpus,a.models,a.backends,a.serving_modes):
         if len(xs)!=len(set(xs)):p.error('Duplicate matrix dimensions')
@@ -157,7 +175,8 @@ def main():
         if importlib.util.find_spec(module) is None:raise RuntimeError('Missing dependency: '+module+'; install requirements-sim-test.txt')
     stamp=datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')
     root=(a.resume or a.out or Path.home()/('dooly-sim-attention-'+stamp)).resolve()
-    params={k:v for k,v in vars(a).items() if k not in ('out','resume','case_config','resume_latest','status')}
+    params={k:str(v) if isinstance(v,Path) else v for k,v in vars(a).items()
+            if k not in ('out','resume','case_config','resume_latest','status')}
     source=identity();tasks={}
     if a.resume:
         prior=json.loads((root/'plan.json').read_text())
@@ -183,6 +202,9 @@ def main():
         by_label[label]=dict(model=model,backend=backend,serving_mode=mode,gpu=gpu,requests=a.requests,
             repeats=a.repeats,training_grid=a.training_grid,load_format=a.load_format,source_digest=source,
             live_context=2048,profile_context=4096,max_num_seqs=4,trace_num_seqs=32,profile_num_seqs=8,token_budget=512,kv_bytes=2*1024**3)
+        from doolyprof.tests.sim_attention_ab_reuse import compatible_profile
+        matches=[p for p in profiles if compatible_profile(p['config'],by_label[label])]
+        if matches:by_label[label]['reuse_profile']=matches[0]
     def run(label,unused,gpu_id):
         previous=tasks.get(label)
         if previous and previous.get('passed'):
