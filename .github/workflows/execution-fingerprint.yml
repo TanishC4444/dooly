@@ -31,4 +31,6 @@ jobs:
           doolyprof/tests/diagnostic_matrix_test.py
           doolyprof/tests/model_variants_test.py
           doolyprof/tests/timing_release_matrix_test.py
-          doolyprof/tests/pr_attention_matrix_test.py -q
+          doolyprof/tests/pr_attention_matrix_test.py
+          doolyprof/tests/moe_routing_test.py
+          doolyprof/tests/moe_replay_test.py -q
