@@ -387,6 +387,10 @@ if __name__ == "__main__":
         )
         if args.attention_backend == "FLASH_ATTN":
             llm_kwargs["attention_config"] = {"flash_attn_version": args.flash_attn_version}
+            # The pinned version joins the attention signature (hooks.pin_impl_settings):
+            # otherwise every FlashAttention version shares one signature.
+            from doolyprof.tracer.hooks import pin_impl_settings
+            pin_impl_settings(flash_attn_version=args.flash_attn_version)
         if args.kv_cache_memory_bytes is not None:
             from vllm.engine.arg_utils import EngineArgs
             if "kv_cache_memory_bytes" not in getattr(EngineArgs, "__dataclass_fields__", {}):

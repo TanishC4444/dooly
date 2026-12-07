@@ -67,6 +67,7 @@ yours to deal with; do not hand them back to the user as they are:
 ```bash
 docker/dooly-docker.sh download MODEL [MODEL ...]                 # no GPU; seconds
 docker/dooly-docker.sh run --model MODEL --out /out/NAME          # 1 GPU
+docker/dooly-docker.sh --gpus N run-many --models-file /out/FILE --out /out/NAME   # several models, 1 GPU each
 docker/dooly-docker.sh --gpus N run --model MODEL --tp N --out /out/NAME --profile-comm
 docker/dooly-docker.sh --devices 2,3 run ...                      # exact host GPUs, in this order
 docker/dooly-docker.sh test
@@ -97,9 +98,40 @@ each run's output in `$DOOLY_OUT/example/NAME.log`.
 - Other `run` options: `--dp N`, `--enable-expert-parallel`, `--attention-backend`
   (`FLASH_ATTN` default, `FLASHINFER`, `TRITON_ATTN`, MLA backends for MLA models),
   `--flash-attn-version N` (2 by default; see below), `--max-batch-size` (2), `--max-seq-len` (128),
-  `--dtype` (`bfloat16`), `--gpu-memory-cap F`. `example.sh ... -- OPTIONS` passes options to every
+  `--max-num-batched-tokens N` (the engine's budget of new tokens per step; leave it unset unless the
+  user asks for a chunked-prefill size), `--dtype` (`bfloat16`), `--gpu-memory-cap F`. `example.sh ... -- OPTIONS` passes options to every
   run, e.g. `docker/example.sh dense -- --flash-attn-version 3`.
 - Gated models: the token's account must have accepted the model's license on its page.
+
+## Profiling several models
+
+To profile more than one model on a machine, use `run-many`, not one `run` after another: it traces
+and plans all of them first, then measures each batch shape any of them needs once, on one GPU per
+model, and writes everything into one database
+([README: Profiling several models](README.md#profiling-several-models)).
+
+1. Write the models file under `$DOOLY_OUT` (default `./dooly-out`), one model per line, each with the
+   `run` options it needs beyond the command line's (`#` starts a comment). Options on the command
+   line are every line's defaults. One line per deployment: the same model at another `--tp`, another
+   backend or another FlashAttention version is another line, e.g.
+   ```
+   Qwen/Qwen3-8B
+   Qwen/Qwen3-8B   --attention-backend FLASH_ATTN --flash-attn-version 3
+   Qwen/Qwen3-8B   --attention-backend FLASH_ATTN --flash-attn-version 4
+   ```
+2. `download` every model of the file (the script stops and lists the missing ones otherwise).
+3. Optionally check the plan first: `--plan-only` traces and plans, prints the table (per run: shapes
+   needed, already in the database, measured by this run, by other runs) and stops; run the same
+   command without it afterwards (it traces again).
+4. Run it in the background (see [Timing](#timing-for-timeouts-and-background-jobs)) and judge it by
+   the [success criteria](#success-criteria).
+5. If a run fails, read the logs in its folder (`trace.log`, `plan.log`, `profile.log`, `write.log`,
+   `comm.log`), fix the cause as for `run`, and run the same command again: what was written is reused,
+   so only the shapes the failed run was given are measured. The same holds after the job was stopped
+   (a preempted VM): every run that finished measuring is already in the database.
+
+All models of one `run-many` must run on one kind of GPU (one device label), since the database run
+is per GPU type and engine; use `--gpus N` or `--devices LIST` to keep it on matching GPUs.
 
 ## FlashAttention versions
 
@@ -111,18 +143,22 @@ told otherwise. So on every GPU, test every version it runs:
    line lists them; the other lines say why the rest are not supported). Do not guess from the GPU's
    name.
 2. Run each model you test or contribute with `--attention-backend FLASH_ATTN` once per listed
-   version: `--flash-attn-version N`, a new `--out` per version (e.g. `/out/NAME-fa3`); one shared
-   `--db` is fine. Never set the version in only one of `--tracer-args`/`--profiler-args`: the trace
-   and the measurements must use the same one.
+   version: `--flash-attn-version N`, a new `--out` per version (e.g. `/out/NAME-fa3`), or one line per
+   version in a `run-many` file ([above](#profiling-several-models)); one shared `--db` is fine, because the version is part of the attention operation's signature (traces made
+   before that change give every version one signature: trace again rather than reuse them). Never
+   set the version in only one of `--tracer-args`/`--profiler-args`: the trace and the measurements
+   must use the same one.
 3. Each run must meet the [success criteria](#success-criteria). vLLM refuses a version the GPU cannot
    run (the trace fails), and switches versions by itself for some models (ALiBi needs 2; on Hopper,
    head sizes above 256 move 3 to 4); `run` then stops before profiling with `not profiled: vLLM used
    FlashAttention X, not the N asked for`. Check it anyway:
    `grep "Using FlashAttention version" dooly-out/NAME-faN/trace.log dooly-out/NAME-faN/profile.log`
    must show N in both. A run that shows another number is not to be used or contributed; report it.
-4. Each version is its own backend in the results (`FLASH_ATTN-fa2`, `FLASH_ATTN-fa3`, ...): they never
-   mix, reuse works within one version, and `export` writes one folder per version. Report the
-   versions you ran, and the ones that failed with the error from `trace.log`.
+4. Each version is its own backend in the results (`FLASH_ATTN-fa2`, `FLASH_ATTN-fa3`, ...): attention
+   measurements of one version are never reused for another, operations that do not depend on the
+   attention backend are, and `export` writes one folder per version. Report the versions you ran,
+   and the ones that failed with the error from `trace.log`. DoolySim cannot choose among versions
+   yet: a database you hand it should hold one FlashAttention version per model.
 
 A version that fails where the others work is a bug to handle as in
 [Tested GPUs](#tested-gpus-and-what-to-do-on-others) (FlashAttention 3 and 4 failed in the tracer until
@@ -133,7 +169,7 @@ it handed plain numbers to CuTe kernels and took FlashAttention 3's undefined ou
 [DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB) is the shared result tree on
 Hugging Face. You do the whole contribution, upload included, and you check it yourself:
 `dooly verify` only proves the folder is what `dooly export` writes, not that it holds what you
-meant to add. The walkthrough for people is docs/how-to-contribute.md.
+meant to add. The walkthrough for people is [docs/how-to-contribute.md](../docs/how-to-contribute.md).
 
 ```bash
 export HF_TOKEN_FILE=/path/to/token.txt                     # from the user
@@ -228,6 +264,7 @@ Measured on one RTX PRO 6000 Blackwell; an A100 is similar.
 | `run`, 8B model | 3-5 min |
 | `--profile-comm`, 2-4 GPUs | adds 2-8 min |
 | `example.sh`, all three | ~10 min with compiled kernels (dense ~8, moe ~1.5, hetero ~1); ~15 min the first time |
+| `run-many` | ~1 min per round of models on the GPUs to trace and plan, then measuring (largest share first), then ~10 s per model to write: 8 models of 7-30B on 4 A100s ~5 min, against ~10 min as one `run` after another |
 | First run on a new GPU | add several minutes (kernel compilation, cached in `$DOOLY_CACHE`) |
 
 Run anything longer than ~2 minutes in the background and poll its output.
@@ -252,6 +289,12 @@ A run succeeded only if **all** hold:
 4. with `--profile-comm`: the `collective measurements:` part names a count > 0 and no
    `skipped ...-rank groups` (unless you gave fewer GPUs than ranks on purpose).
 
+`run-many` succeeded only if its exit status is 0, its last lines (`[dooly] run-many finished in
+Ns:`, then one line per run) say `ok` for every run, and each run printed `[dooly] NAME: wrote R
+result rows as run <run_uid>` (R may be 0 when everything it needs was in the database or measured
+by another run). Check criterion 3 on the whole database: every `run_id` the runs wrote has
+`model_operations` rows.
+
 Verify with Python if `sqlite3` is not installed:
 
 ```bash
@@ -264,6 +307,14 @@ EOF
 ```
 
 ## Outputs
+
+`run-many --out /out/NAME` writes `dooly-out/NAME/profile.db` (or the `--db` file) and a folder per
+run, `dooly-out/NAME/RUN/` (RUN: the model's base name, parallelism and backend, e.g.
+`Qwen3-8B-tp1-flashattn-fa3`, or the line's `--name`) holding `trace/`, `trace.log`, `plan.log`
+(resolving and planning), `profile.log` (measuring), `write.log` (writing), `comm.log` (collectives,
+with `--profile-comm`) and the stages' files (`plan.pkl`, `plan-in.pkl`, `results.pkl`); the database
+keeps the logs and the trace with each run. Each run is written as soon as it is measured, so after a
+stop the database holds every run that finished: run the same command again for the rest.
 
 `dooly-out/NAME/`: `trace/*.json` (trace), `trace.log`, `profile.log`, and `profile.db`
 (results) with `profile_timings.csv` (profiler bookkeeping, how long each operation took to
@@ -299,15 +350,20 @@ the profiler records it keeps its logs only in `dooly-out/NAME/`.
 | `LocalEntryNotFoundError` / `outgoing traffic has been disabled` (`trace.log`) | Model missing from `$HF_CACHE`, or `HF_CACHE` points elsewhere than at download time | Download again with the same `HF_CACHE` |
 | `a Hugging Face token is required` / `HF_TOKEN_FILE=... is not a readable, non-empty file` (script, exit 2) | No token given, or a wrong path | Ask the user for the path of their token file |
 | `401` / `gated repo` (download), `download failed (...)` (example.sh), `the Hugging Face token was not accepted` (upload) | Token invalid or expired, or a gated model whose license the account has not accepted | Tell the user; do not look for another token |
-| `not uploaded: dooly verify found problems` (upload) | The folder is not what `dooly export` writes | docs/how-to-contribute.md, *If verify fails* |
+| `not uploaded: dooly verify found problems` (upload) | The folder is not what `dooly export` writes | [docs/how-to-contribute.md, If verify fails](../docs/how-to-contribute.md#if-verify-fails) |
 | `waiting for N free GPU(s)` / `waiting for GPU(s) ...` (script, repeats every 60 s) | GPUs in use (4 GB or more used, kernels running, or another user's process) or locked by another run (`/tmp/dooly_gpu<i>.lock`) | Wait, or tell the user. **Never** kill other processes or remove lock dirs you did not create. |
 | `waiting for N free GPUs linked by ...` | Only worse-connected GPUs are free | Wait, or `DOOLY_ANY_LINK=1` if the user accepts measurements on those links |
 | `trace failed (exit N)` (script) + vLLM error about the attention backend or head size (`trace.log`) | vLLM does not support that backend on this GPU/model | Retry with another `--attention-backend`; report which ones vLLM rejected |
 | `trace failed` + `Cannot use FA version N is not supported due to ...` (`trace.log`), or `not profiled: vLLM used FlashAttention X, not the N asked for` (script) | vLLM does not run that FlashAttention version on this GPU, or switched it for this model | Do not use that run; run the versions `flash-attn-versions` lists, and report the ones vLLM refused or switched |
 | KV cache cannot hold the trace batch (`trace.log`/`profile.log`) | Not enough memory for the batch | `--gpu-memory-cap 0.95` |
+| `token budget N of M (the GPU could not run more ...)` in the summary; `[BUDGET] ... did not start for lack of memory ... trying N` (`profile.log`) | A long `--max-seq-len`: vLLM's start-up pass of M tokens did not fit, so the engine was started with half, and so on ([README: Long contexts](README.md#long-contexts)) | Nothing: steps above N are not measured on this GPU and TP. Report N. If the `[BUDGET]` lines say the KV cache of one `--max-seq-len` sequence did not fit, `--gpu-memory-cap 0.975` keeps a larger budget (ask the user first); a larger `--tp` also raises it |
+| `the engine did not start for lack of memory with max_num_batched_tokens at any budget down to N` (`profile.log`) | Even the smallest budget does not leave room for one `--max-seq-len` sequence's KV cache | Larger `--tp`, or a smaller `--max-seq-len`; report it |
 | CUDA out of memory | Model rank too big for the GPU | Larger `--tp` (still one GPU), or a larger GPU |
 | `ops without a working parent` > 0 or `profile exit 1` | Profiler could not run some operation | Keep the run folder; report `profile.log` to the user (lines with `no working parent`) |
 | `argument --profiler-args: expected one argument` | Space form | Use `--profiler-args=...` |
+| `FILE: line N: ...` (`run-many`, exit 2) | A line of the models file is not `MODEL [run options]`, or two lines get one run name | Fix the line; give one of two same-named runs `--name` |
+| `not measured: the runs measured on different GPUs or engines` (`run-many`) | The GPUs it got are of different kinds | Rerun with `--devices` on GPUs of one kind |
+| `NAME: failed: ...` in `run-many`'s summary (exit 1) | That run's trace, plan, measuring or writing failed; the other runs were still written | Its folder's logs, as for `run`; then the same command again |
 | `profile exit 0 ... 0 result rows` on a rerun | Same `--out`: everything already in its `profile.db` | New `--out`, or `--profiler-args=--overwrite` |
 | `[WARN] Calls recorded on K-rank groups are not profiled` (`profile.log`) | Fewer GPUs than group size | Rerun with `--gpus K` if the user wants those measured |
 | `[WARN] the K GPUs of this group are not all linked by NVLink` (`profile.log`) | Run got GPUs from different NVLink islands | Results are stored under the `-pcie` label; rerun without `--devices`/`DOOLY_ANY_LINK` for NVLink numbers |
@@ -323,8 +379,8 @@ the profiler records it keeps its logs only in `dooly-out/NAME/`.
   Do not change or push the published image; a local image with your own fix is fine (see
   [Tested GPUs](#tested-gpus-and-what-to-do-on-others)).
 - Do not use `pkill -f` with broad patterns over SSH; it can match your own session.
-- A run into an existing `--out` folder reuses its `profile.db`: operations already in it are not
-  profiled again and the summary reports only the new rows (possibly `0 result rows`). Use a new
+- A run into an existing `--out` folder reuses its `profile.db`: batch shapes of operations already
+  in it are not profiled again and the summary reports only the new rows (possibly `0 result rows`). Use a new
   `--out` per run, or `--profiler-args=--overwrite` to measure again. `example.sh` clears each
   example's folder itself.
 - Before each command the script warns if Docker Hub's image was built later than the machine's

@@ -128,8 +128,9 @@ class ExecutionFingerprintTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = folder + "/test.db"
             with sqlite3.connect(path) as db:
-                db.execute("CREATE TABLE results(signature_hash TEXT, device TEXT, engine TEXT)")
-                db.execute("INSERT INTO results VALUES (?, 'gpu', 'same-engine')", (signature(old),))
+                from doolyprof.profiler.db import init_schema
+                init_schema(db)
+                db.execute("INSERT INTO results(signature_hash, device, engine) VALUES (?, 'gpu', 'same-engine')", (signature(old),))
             selected, _ = ModuleComparator().prune_overlaps(
                 [[(same, None), (changed, None)]], ["model"], path,
                 device="gpu", engine="same-engine")
@@ -141,10 +142,31 @@ class ExecutionFingerprintTest(unittest.TestCase):
                 legacy = signature(info())
             with sqlite3.connect(path) as db:
                 db.execute("DELETE FROM results")
-                db.execute("INSERT INTO results VALUES (?, 'gpu', 'same-engine')", (legacy,))
+                db.execute("INSERT INTO results(signature_hash, device, engine) VALUES (?, 'gpu', 'same-engine')", (legacy,))
             selected, _ = ModuleComparator().prune_overlaps(
                 [[(info(), None)]], ["model"], path, device="gpu", engine="same-engine")
             self.assertEqual(len(selected["model"]), 1)
+
+    def test_execution_identity_and_missing_shapes_both_gate_reuse(self):
+        from doolyprof.profiler.db import init_schema
+        from doolyprof.profiler.shapes import shape_key
+        old, same, changed = info(), info(), info(('copy_cast', 'compute<bf16>'))
+        have = shape_key(dict(num_tokens=8, num_requests=1))
+        missing = shape_key(dict(num_tokens=16, num_requests=1))
+        for module in (same, changed):
+            module.planned_shapes = frozenset({have, missing})
+        with tempfile.TemporaryDirectory() as folder:
+            path = folder + '/shapes.db'
+            with sqlite3.connect(path) as db:
+                init_schema(db)
+                db.execute('INSERT INTO results(signature_hash,device,engine,num_tokens,num_requests,is_context) '
+                           'VALUES (?, ?, ?, 8, 1, 0)', (signature(old), 'gpu', 'engine'))
+            selected, all_ops = ModuleComparator().prune_overlaps(
+                [[(same, None), (changed, None)]], ['model'], path, device='gpu', engine='engine')
+            self.assertEqual(len(selected['model']), 2)
+            self.assertEqual(same.allowed_shapes, {missing})
+            self.assertEqual(changed.allowed_shapes, {have, missing})
+            self.assertIn('execution', json.loads(all_ops['model'][0][3])[-1])
 
     def test_chrome_async_attribution_excludes_unrelated_work(self):
         def raw(cat, name, ts, dur=1, pid=1, tid=2, **args):

@@ -17,7 +17,7 @@ import types
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from doolyprof.tests.native_execution_integration import snapshot, transition
+from doolyprof.tests.native_execution_integration import snapshot, transition, profile_fixed_raw_ops
 
 
 def probe(theta, capacity, tokens, copied, folder):
@@ -148,7 +148,7 @@ def run(a, root):
                 # Restrict this test to the exact validated workload, using the
                 # production tensor generator/timer/writers after selection.
                 with patch.object(InputGenerator, 'prepare_inputs', return_value=[dict(num_tokens=tokens, num_requests=1)]):
-                    profiler.profile([model])
+                    profile_fixed_raw_ops(profiler, model)
                 after = snapshot(dbpath)
                 added = transition(before, after, {sig_hash} if should_measure else set())
                 if len(entries) != int(should_measure):
@@ -159,7 +159,8 @@ def run(a, root):
     (root / 'report.json').write_text(json.dumps(dict(passed=True, checks=checks,
         scope='30 fixed-workload stages: actual vanilla vLLM RoPE source metadata, attributed probes, '
               'comparator, native raw-op measurement and DB reuse. Controlled synthetic model descriptor; '
-              'no full-model tracing/resolution, module replay, export or simulator validation.'), indent=2))
+              'test-local raw-op execution; no production subprocess orchestration, full-model '
+              'tracing/resolution, module replay, export or simulator validation.'), indent=2))
 
 
 def main():

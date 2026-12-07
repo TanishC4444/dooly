@@ -120,8 +120,9 @@ class NoninterferenceTest(unittest.TestCase):
             base, control = info(), info()
             control.operation_name = "unaffected_control"
             with sqlite3.connect(path) as db:
-                db.execute("CREATE TABLE results(signature_hash TEXT, device TEXT, engine TEXT)")
-                db.executemany("INSERT INTO results VALUES (?, 'gpu-a', 'engine-a')",
+                from doolyprof.profiler.db import init_schema
+                init_schema(db)
+                db.executemany("INSERT INTO results(signature_hash, device, engine) VALUES (?, 'gpu-a', 'engine-a')",
                                [(signature(base),), (signature(control),)])
             original = Path(path).read_bytes()
             for device, engine, overwrite, expected in (

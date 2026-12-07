@@ -279,14 +279,16 @@ def init_schema(conn):
     # Composite index covering the per-row "does this exact (sig, workload params, device,
     # engine) row already exist?" lookup of the result writer; without it that SELECT is a full
     # scan, making the write phase O(N^2) in result rows.
-    conn.execute("DROP INDEX IF EXISTS idx_results_lookup")
-    conn.execute("DROP INDEX IF EXISTS idx_results_lookup_v2")
+    # The tensor-parallel degree is not part of it (shapes.py): one measurement per batch shape
+    # serves every degree.
+    for old in ("idx_results_lookup", "idx_results_lookup_v2", "idx_results_lookup_v3"):
+        conn.execute(f"DROP INDEX IF EXISTS {old}")
     conn.execute("""
-        CREATE INDEX IF NOT EXISTS idx_results_lookup_v3
+        CREATE INDEX IF NOT EXISTS idx_results_lookup_v4
         ON results (signature_hash, num_tokens, num_requests,
                     is_context, is_prefill, kv_cache_size,
                     prefill_chunk_size, activated_experts, local_pairs,
-                    num_tensor_parallel_workers, device, engine)
+                    device, engine)
     """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS profiled_models (
@@ -306,14 +308,17 @@ def init_schema(conn):
     for definition in ("kv_cache_dtype TEXT NOT NULL DEFAULT 'auto'", "ep_degree INTEGER NOT NULL DEFAULT 1",
                        "device TEXT", "engine TEXT", "backend_version TEXT"):
         _add_column(conn, "profiled_models", definition)
-    # One row per deployment: model, backend, tp, dtype, KV-cache dtype, ep, device and engine.
-    # An index rather than an inline UNIQUE constraint, so it can be added to existing
-    # databases without recreating the table; earlier versions of it are dropped.
-    for old in ("ix_profiled_models_unique", "ix_profiled_models_unique_v2", "ix_profiled_models_unique_v3"):
+    # One row per deployment: model, backend and its version (FLASH_ATTN-fa2 and FLASH_ATTN-fa4 are
+    # two deployments), tp, dtype, KV-cache dtype, ep, device and engine. An index rather than an
+    # inline UNIQUE constraint, so it can be added to existing databases without recreating the
+    # table; earlier versions of it are dropped (every row unique under them is unique under this).
+    for old in ("ix_profiled_models_unique", "ix_profiled_models_unique_v2", "ix_profiled_models_unique_v3",
+                "ix_profiled_models_unique_v4"):
         conn.execute(f"DROP INDEX IF EXISTS {old}")
     conn.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS ix_profiled_models_unique_v4
-            ON profiled_models(model_name, backend, tp_degree, dtype, kv_cache_dtype, ep_degree, device, engine)
+        CREATE UNIQUE INDEX IF NOT EXISTS ix_profiled_models_unique_v5
+            ON profiled_models(model_name, backend, backend_version, tp_degree, dtype, kv_cache_dtype, ep_degree,
+                               device, engine)
     """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS model_operations (

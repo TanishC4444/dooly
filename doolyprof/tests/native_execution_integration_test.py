@@ -1,9 +1,25 @@
 """CPU checks for the native integration runner's failure detection."""
 import unittest
-from doolyprof.tests.native_execution_integration import transition, wrapped_callable
+from types import SimpleNamespace
+from unittest.mock import Mock
+from doolyprof.tests.native_execution_integration import transition, wrapped_callable, profile_fixed_raw_ops
 
 
 class NativeIntegrationChecks(unittest.TestCase):
+    def test_fixed_probe_keeps_copy_controls_in_its_process_and_writes_native_results(self):
+        op=SimpleNamespace(is_module=False)
+        model=SimpleNamespace(to_profile=[op],to_profile_resolved=[(op,None,'hash','json')],
+                              get_max_model_len=lambda:32)
+        profiler=Mock(max_seq_len=128)
+        profiler._profile_raw_ops.return_value=[{'median_latency_ms':.1}]
+        profile_fixed_raw_ops(profiler,model)
+        self.assertEqual(profiler.max_model_len,32)
+        profiler._profile_raw_ops.assert_called_once_with(model,model.to_profile_resolved)
+        profiler.write_to_models_db.assert_called_once_with([model])
+        profiler.write_to_results_db.assert_called_once_with([{'median_latency_ms':.1}])
+        op.bound_layer='layer.attn'
+        with self.assertRaises(ValueError):profile_fixed_raw_ops(profiler,model)
+
     def test_reuse_requires_rows_to_remain_unchanged(self):
         before = {1: {"signature_hash": "old", "run_id": 1, "median_latency_ms": 0.1}}
         self.assertEqual(transition(before, dict(before), set()), 0)

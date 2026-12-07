@@ -1,20 +1,24 @@
 # Running DoolyProf with Docker
 
-DoolyProf measures how long every GPU operation of an LLM takes when it is served by vLLM.
-It works in two stages:
+`docker/dooly-docker.sh` runs DoolyProf (and DoolySim) in the public image
+`jhkjames1110/doolyprof`, on free GPUs of your machine. The image has everything DoolyProf
+needs: CUDA 13.0, Python 3.11, vLLM 0.33, PyTorch 2.14, FlashInfer, DoolyProf and DoolySim, built
+from this repository's main branch. You only need a Linux machine with an NVIDIA GPU and this
+repository. Model weights are never downloaded: DoolyProf only needs a model's config and
+tokenizer. How DoolyProf works, and what its results mean:
+[doolyprof/README.md](../doolyprof/README.md#how-it-works).
 
-1. **Trace.** Run the model once in vLLM and record every distinct operation in its forward
-   pass (matrix multiplies, attention, normalization, MoE routing, ...) together with how each
-   operation's tensor shapes depend on the batch: the number of tokens, the number of requests,
-   or the model's own sizes.
-2. **Profile.** Time each operation on your GPU over a range of batch sizes, and store the
-   results in a SQLite database. Optionally, also time the model's communication
-   (all-reduce, all-gather, ...) on real groups of GPUs.
-
-The Docker image has everything this needs: CUDA 13.0, Python 3.11, vLLM 0.33, PyTorch 2.14,
-FlashInfer and DoolyProf (and DoolySim, see [doolysim/README.md](../doolysim/README.md)). You
-only need a Linux machine with an NVIDIA GPU and this folder.
-Model weights are never downloaded: DoolyProf only needs a model's config and tokenizer.
+- [What you need](#what-you-need) and [Quick start](#quick-start)
+- [Example workloads](#example-workloads)
+- [Profiling several models](#profiling-several-models)
+- [FlashAttention versions](#flashattention-versions)
+- [On a Google Cloud GPU](#on-a-google-cloud-gpu)
+- [What you get](#what-you-get)
+- [Commands](#commands)
+- [Contributing to DoolyDB](#contributing-to-doolydb)
+- [Choosing GPUs](#choosing-gpus) and [Multi-GPU models and communication](#multi-gpu-models-and-communication)
+- [Models that need a license accepted](#models-that-need-a-license-accepted)
+- [Settings](#settings), [Troubleshooting](#troubleshooting), [Updating, and building the image yourself](#updating-and-building-the-image-yourself)
 
 ---
 
@@ -161,7 +165,72 @@ full-attention layers. gpt-oss's attention comes in two kinds, sliding-window an
 each. Each model's results are in `dooly-out/example/<name>/`, laid out as described next;
 running an example again replaces them.
 
-### FlashAttention versions
+---
+
+## Profiling several models
+
+`run-many` profiles a list of models into one database, one model per GPU at a time. It traces
+and plans every model before measuring anything, so it knows which operations and batch shapes
+the models share: each shape any of them needs is measured once, by one model, and shapes the
+database already has (from earlier runs, or imported from DoolyDB) are not measured at all.
+
+List the models in a file under `./dooly-out/`, one per line, each followed by its own `run`
+options if it needs any (`#` starts a comment):
+
+```
+# dooly-out/models.txt
+Qwen/Qwen3.5-9B
+openai/gpt-oss-20b      --attention-backend TRITON_ATTN
+Qwen/Qwen3-30B-A3B      --gpu-memory-cap 0.95
+Qwen/Qwen2.5-72B        --tp 4
+```
+
+```bash
+docker/dooly-docker.sh download Qwen/Qwen3.5-9B openai/gpt-oss-20b Qwen/Qwen3-30B-A3B Qwen/Qwen2.5-72B
+docker/dooly-docker.sh --gpus 4 run-many --models-file /out/models.txt --out /out/v1 --attention-backend FLASHINFER
+```
+
+Options on the command line are the defaults of every line (here FlashInfer), and a line's own
+options win (gpt-oss uses Triton). Each model is profiled on one GPU, tensor parallelism
+emulated as in `run`, so a 72B model at `--tp 4` needs one GPU too. Without `--gpus` the script
+takes a GPU per model, or as many as are free (at least one). Links between the GPUs matter only
+when a line has `--profile-comm`.
+
+It works in four stages, and says when each starts:
+
+1. **Trace and plan.** Each model is traced and loaded on a GPU of its own, which lists the batch
+   shapes each of its operations will be measured at. Models are handed to GPUs as they free up.
+2. **Plan.** For each operation, the shapes the database lacks; each one goes to a single model,
+   the one that needs the most of them. A table shows, per model, how many shapes it needs, how
+   many the database already has, how many it measures itself and how many other models measure
+   for it. `--plan-only` stops here.
+3. **Measure and write.** The models with the most to measure go first, one per GPU. As soon as a
+   model is measured, its results go into the database with its logs and trace (one model at a
+   time), so a job stopped midway, e.g. a preempted cloud VM, keeps every model it finished.
+4. **Collectives.** With `--profile-comm` on a line, once every model is measured, that model's
+   collectives are measured on the first GPUs.
+
+The database ends up as if the models had been profiled one after another with `run --db`.
+
+Everything lands in `dooly-out/v1/`: `profile.db` (or the `--db` file, e.g. one DoolyDB was
+imported into) and a folder per model, named after the model, its parallelism and its backend
+(`Qwen3.5-9B-tp1-flashinfer/`, holding `trace/`, `trace.log`, `plan.log`, `profile.log`,
+`write.log`, and `comm.log` with `--profile-comm`); `--name NAME` on a line names it yourself. The same model at two settings (e.g.
+`--tp 1` and `--tp 4`) is two lines. All models must run on one kind of GPU, since one database run
+covers one GPU type and engine.
+
+On 4 A100s, eight 7-30B models (three Llama-3.1-8B variants, Llama-3.1-8B at `--tp 2`, two
+Qwen2.5-7B variants, Command R7B and Qwen3-30B-A3B) took 5 minutes, against 10 minutes as one
+`run --db` after another, with the same 1281 measured shapes and latencies within the GPUs' noise.
+
+The run ends with a summary, one line per model. If a model fails, the others are still measured
+and written, and the script exits 1. Run the same command again to measure what the failed model,
+or a job stopped midway, left unmeasured: everything already written is reused. A model's results
+are written when its measuring ends, so one stopped midway is measured again from its start.
+
+---
+
+## FlashAttention versions
 
 The `FLASH_ATTN` backend comes in FlashAttention 2, 3 and 4, and which ones run depends on the GPU
 (FlashAttention 3 on Hopper such as H100 and H200, 4 on Hopper and on B200-class Blackwell GPUs,
@@ -174,11 +243,17 @@ docker/dooly-docker.sh run --model MODEL --out /out/NAME-fa3 --flash-attn-versio
 docker/example.sh dense -- --flash-attn-version 3                  # the example that uses FLASH_ATTN
 ```
 
-Each version is a backend of its own in the results (`FLASH_ATTN-fa2`, `FLASH_ATTN-fa3`, ...), so
-runs with different versions never mix, and in an exported tree each has its own folder. To run the
+Each version is a backend of its own in the results (`FLASH_ATTN-fa2`, `FLASH_ATTN-fa3`, ...), and
+part of the attention operation's signature, so one database can hold several versions: attention
+measured with one is never reused for another, while operations that do not depend on attention
+are shared. In an exported tree each version has its own folder. DoolySim does not choose among
+versions yet (it picks a deployment by backend name): simulate from a database that holds one
+FlashAttention version per model. To run the
 other examples on FlashAttention too, add `--attention-backend FLASH_ATTN` after the `--`.
 
-### On a Google Cloud GPU
+---
+
+## On a Google Cloud GPU
 
 Without a GPU machine of your own, `docker/gcp.sh` runs the examples on a Google Cloud VM from
 your local machine (it needs only `gcloud`, logged in to a project, and git). It creates the VM
@@ -209,60 +284,22 @@ lists the settings.
 
 ## What you get
 
-`/out/...` inside the container is `./dooly-out/...` on your machine. A run folder holds:
+`/out/...` inside the container is `./dooly-out/...` on your machine, so a run with
+`--out /out/NAME` writes to `dooly-out/NAME/`:
 
 | File | What it is |
 |---|---|
-| `trace/<model>_<tp>_dooly_trace.json` | The trace: every operation the model runs and how its shapes depend on the batch. |
+| `trace/<model>_<tp>_dooly_trace.json` | The trace. |
 | `trace.log` | The tracer's log. Look here if the trace fails. |
-| `profile.db` | **The results**, a SQLite database (tables below). With `--db /out/FILE.db` they go into that file instead, and the run folder has no `profile.db`. |
+| `profile.db` | **The results**, a SQLite database. With `--db /out/FILE.db` they go into that file instead. |
 | `profile.log` | The profiler's log. Look here if profiling fails. It may say `Wrote N results` with N above the summary's row count: a batch shape measured twice in one run is stored once. |
-| `profile_timings.csv` | How long the profiler spent on each operation (for the profiler itself, not results). It is written next to the database: here, or next to the `--db` file. |
+| `profile_timings.csv` | The profiler's own bookkeeping, next to the database. |
 
-The database also keeps a copy of both logs and of the trace with the run (gzipped, table
-`run_files`; `run` says `kept trace.log, profile.log and the trace ...`). `export` writes them next
-to the run's measurements (`runs/<run_uid>/` below), so they go to DoolyDB with your results and a
-run can be debugged later from there. Home directories are written as `~`, user and host names as
-`<user>` and `<host>`.
-
-Main tables in `profile.db`:
-
-| Table | One row per |
-|---|---|
-| `signatures` | Distinct operation (`operation_name`, plus its full description in `signature_json`). |
-| `results` | Operation x batch configuration: `num_tokens`, `num_requests`, `is_prefill`, `kv_cache_size`, ... and the measured `mean/median/min/max/std_latency_ms`, with the GPU (`device`) and engine version (`engine`) it was measured on. |
-| `profiled_models` | Model deployment: backend, tensor parallelism, data types, GPU, engine and backend version. |
-| `model_operations` | How many times each operation runs in one forward pass of the model. |
-| `coll_ops`, `coll_op_results` | The model's collectives, and (with `--profile-comm`) their latency by message size and group size. |
-| `profile_runs` | Profiling run: GPU, engine, backend, package and driver versions, command line. |
-| `run_files` | A run's logs and trace (`trace.log.gz`, `profile.log.gz`, `trace.json.gz`). |
-
-For example, the median time of every operation at 64 tokens:
-
-```bash
-sqlite3 dooly-out/qwen3-0.6b/profile.db "
-  SELECT s.operation_name, r.num_tokens, r.num_requests, r.is_prefill, r.median_latency_ms
-  FROM results r JOIN signatures s USING (signature_hash)
-  WHERE r.num_tokens = 64 ORDER BY r.median_latency_ms DESC"
-```
-
-A run reuses a result only from the same GPU and engine version, so runs on several machines
-can share one database. To share results as files, `export` writes them as a tree of CSV files
-and `import` merges one back into a database:
-
-```
-profiles/
-├── compute/<gpu>/<engine>/<backend>/<model>/<deployment>/
-│   ├── deployment.json   the deployment, and the runs that measured it (versions, options)
-│   ├── model.csv         its operations: file, name, signature, calls per forward pass
-│   ├── collectives.csv   its collectives: topology, group size, calls, how sizes scale
-│   ├── <operation>-<signature>.csv   latency of one operation per batch shape
-│   └── runs/<run_uid>/   each run's trace.log.gz, profile.log.gz and trace.json.gz
-└── communication/<topology>/<engine>/
-    ├── runs.json         the runs that measured them
-    ├── runs/<run_uid>/   their logs and traces
-    └── <collective>.csv  latency per group size and message size
-```
+The database's tables, an example query, and the tree of CSV files `export` writes:
+[What you get](../doolyprof/README.md#what-you-get) and
+[Sharing results](../doolyprof/README.md#sharing-results-export-and-import) in
+doolyprof/README.md. The database also keeps both logs and the trace with the run, and `export`
+writes them next to its measurements, so a run can be debugged later from there.
 
 ---
 
@@ -278,9 +315,10 @@ docker/dooly-docker.sh [--gpus N | --devices LIST] COMMAND [options]
 |---|---|
 | `download MODEL [MODEL ...]` | Downloads config and tokenizer files from Hugging Face into your cache. Uses no GPU. |
 | `run --model MODEL --out /out/NAME [options]` | Traces, then profiles. The usual command. |
+| `run-many --models-file /out/FILE --out /out/NAME [options]` | Profiles the models FILE lists into one database, one per GPU, measuring each shape once ([above](#profiling-several-models)). |
 | `test` | Runs DoolyProf's unit tests. |
 | `check-update` | Says whether Docker Hub has a newer image than your machine. |
-| `export --db /out/NAME/profile.db --out /out/profiles` | Writes the database's results as CSV files, one per operation, in a folder tree by GPU, engine, backend, model and deployment (below). Uses no GPU. |
+| `export --db /out/NAME/profile.db --out /out/profiles` | Writes the database's results as CSV files, one per operation, in a folder tree by GPU, engine, backend, model and deployment ([layout](../doolyprof/README.md#sharing-results-export-and-import)). Uses no GPU. |
 | `import /out/profiles --db /out/NAME/profile.db` | Merges such a tree into a database, so later runs on the same GPU and engine reuse its results. Uses no GPU. |
 | `verify /out/profiles` | Checks that a tree is exactly what `export` writes, e.g. before contributing it to [DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB). Uses no GPU. |
 | `download-db /out/DoolyDB [--revision REV]` | Downloads [DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB), or one of its revisions (a pull request's is `refs/pr/N`), into a folder. Uses no GPU. |
@@ -288,63 +326,26 @@ docker/dooly-docker.sh [--gpus N | --devices LIST] COMMAND [options]
 | `trace ...` / `profile ...` | Runs only one stage, with the arguments of `doolyprof/run/run-tracer.py` / `run-profiler.py`. |
 | `flash-attn-versions` | Lists the FlashAttention versions vLLM can run on your GPU, i.e. what `run --flash-attn-version` takes (one GPU). |
 
-Options of `run`:
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--model` | (required) | Hugging Face model name, e.g. `meta-llama/Llama-3.1-8B`. Download it first. |
-| `--out` | (required) | Output folder; start it with `/out/` so it lands in `./dooly-out/`. |
-| `--db` | `OUT/profile.db` | Profile database to write to and reuse results from, e.g. one [DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB) was imported into. |
-| `--tp N` | 1 | Tensor parallelism: profile one rank of an N-way split. Runs on one GPU. |
-| `--dp N` | 1 | Data parallelism (with `--enable-expert-parallel` for MoE expert parallelism). |
-| `--enable-expert-parallel` | off | Split MoE experts across the `tp x dp` ranks. |
-| `--attention-backend` | `FLASH_ATTN` | vLLM attention backend: `FLASH_ATTN`, `FLASHINFER`, `TRITON_ATTN`, or an MLA backend for MLA models. |
-| `--flash-attn-version N` | 2 | FlashAttention version of `FLASH_ATTN`, for the trace and the profile alike ([FlashAttention versions](#flashattention-versions)). |
-| `--max-batch-size` | 2 | Largest number of requests to profile. |
-| `--max-seq-len` | 128 | Longest sequence to profile. |
-| `--dtype` | `bfloat16` | Model data type. |
-| `--gpu-memory-cap F` | | Fraction of GPU memory vLLM may use (raise it if the KV cache cannot hold the trace batch). |
-| `--profile-comm` | off | Also time the model's collectives on real GPUs (see below). |
-| `--tracer-args=...` / `--profiler-args=...` | | Extra arguments for one stage. Use the `=` form, e.g. `--profiler-args=--overwrite`. |
+`run` takes the options of `python -m doolyprof.cli run`
+([Commands and options](../doolyprof/README.md#commands-and-options)): `--tp`, `--dp`,
+`--enable-expert-parallel`, `--attention-backend`, `--flash-attn-version`, `--max-batch-size`
+(default 2), `--max-seq-len` (default 128), `--max-num-batched-tokens`, `--dtype`, `--gpu-memory-cap`, `--profile-comm`,
+`--db`, `--tracer-args=...` and `--profiler-args=...`. Here `--out` and `--db` must start with
+`/out/`, so they land in `./dooly-out/`. GPUs are chosen by the script ([below](#choosing-gpus)),
+not by `--gpus` of `run`. `run-many` takes the same options as the defaults of every line of its
+file (which must be under `/out/` too), plus `--db`, `--plan-only` and `--overwrite` (measure every
+shape again).
 
 ---
 
 ## Contributing to DoolyDB
 
-Step by step, with what to do when `verify` fails: [docs/how-to-contribute.md](../docs/how-to-contribute.md).
-
-[DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB) is the shared tree of DoolyProf results. Start from it, so your run only
-measures what is not there yet for your GPU and engine, then send what you added as a pull
-request. Everything runs through the script, with your token (`HF_TOKEN_FILE`) and
-`./dooly-out/` as `/out/`:
-
-```bash
-docker/dooly-docker.sh download-db /out/DoolyDB
-docker/dooly-docker.sh import /out/DoolyDB --db /out/dooly.db
-docker/dooly-docker.sh download ORG/MODEL
-docker/dooly-docker.sh run --model ORG/MODEL --out /out/model --db /out/dooly.db --max-batch-size 32 --max-seq-len 8192
-docker/dooly-docker.sh export --db /out/dooly.db --out /out/DoolyDB
-docker/dooly-docker.sh verify /out/DoolyDB
-docker/dooly-docker.sh upload /out/DoolyDB "ORG/MODEL on <gpu>"
-```
-
-`run --db` reuses every result `dooly.db` already has for your GPU and engine, so a model whose
-operations are already in DoolyDB only measures what is new; while DoolyDB has nothing for your
-GPU and engine yet, it measures everything. The pull request adds your model's folder (an
-operation it shares with another model is copied into it unchanged); `upload` prints its URL and
-lists what it adds. It opens as a draft, which cannot be merged: check it on its page (Files
-changed) and click **Publish**. A coding agent that does this for you leaves it as a draft, for
-you to check and publish ([AGENTS.md](AGENTS.md#contributing-to-doolydb)). Check each
-`deployment.json` before uploading: it records the run's command line. The run's logs and trace
-go too (`runs/<run_uid>/*.gz`, `zcat` to read them). Add
-`--gpus N --tp N --profile-comm` to include collectives.
-
-- `download-db` leaves Hugging Face's download bookkeeping in `.cache/huggingface/` inside the
-  folder; `verify` and `upload` ignore it. `hf` may also leave its own `.agent_harnesses.json` in
-  `HF_CACHE`; it is harmless.
-- On an account other people use too, set `HF_CACHE` and `DOOLY_CACHE` (see [Settings](#settings))
-  to folders of your own first.
-- `DOOLY_DB_REPO` points `download-db` and `upload` at another dataset (e.g. a copy to try this on).
+[DoolyDB](https://huggingface.co/datasets/dooly-project/DoolyDB) is the shared tree of
+DoolyProf results. With the script, a contribution is `download-db`, `import`, `run --db`,
+`export`, `verify` and `upload`, which opens a draft pull request for you to check and publish.
+The steps, what to check before uploading and what to do when `verify` fails:
+[docs/how-to-contribute.md](../docs/how-to-contribute.md#with-docker). A coding agent doing it
+follows [AGENTS.md](AGENTS.md#contributing-to-doolydb).
 
 ---
 
@@ -362,6 +363,8 @@ and the locks are what keep runs off their GPUs. If none is free, it prints
   GPUs are free it waits for better ones; `DOOLY_ANY_LINK=1` takes them anyway.
 - `--devices 2,3` uses exactly those GPUs (numbers as `nvidia-smi` shows them), in that order.
   It waits while one of them is busy.
+- `run-many` takes one GPU per model in its file by default, or as many as are free when fewer
+  are (at least one), and takes them whatever their links unless a line has `--profile-comm`.
 
 Inside the container the chosen GPUs are numbered 0, 1, ... in the order chosen.
 
@@ -393,6 +396,23 @@ The summary line then also says how many collective measurements were stored, e.
   to its GPU, read from the machine's CPU topology). Two ranks on the two hyperthreads of one
   core would make small collectives look up to twice as slow. The log names each rank's CPUs
   (`timing thread limited to ...`); `DOOLY_COMM_PIN_CPUS=0` turns this off.
+
+### Long contexts
+
+DoolyProf assumes no prefill chunk size, so it starts its profiling engine with a budget of
+`--max-seq-len` tokens per step (vLLM's `max_num_batched_tokens`). vLLM's start-up runs one forward
+pass of that many tokens, which for a long `--max-seq-len` (262144 for Qwen3.8-27B) can need more
+memory than the GPU has. Then the engine is started again with half the budget, and so on, until it
+starts: the largest budget vLLM accepts on that GPU and TP. Steps with more new tokens than that
+budget are then not measured, since no deployment on that GPU and TP runs them, while KV-cache sizes
+still go up to `--max-seq-len`. The summary says so (`token budget N of M`), and the database keeps
+the budget with the run (`profile_runs.stack_json`, `token_budgets`). Each halving is logged in
+`profile.log` with vLLM's reason: either the start-up pass did not fit, or what it left could not
+hold the KV cache of one `--max-seq-len` sequence. In the second case a higher `--gpu-memory-cap`
+keeps a larger budget: Qwen3.8-27B at 262144 tokens on one A100 80GB (TP 1) starts with 16384 tokens
+at the default cap and with 65536 at `--gpu-memory-cap 0.975`. `--max-num-batched-tokens N`
+sets the budget yourself, e.g. to profile a deployment that chunks prefills at N tokens; it is used
+as given.
 
 ---
 
@@ -438,6 +458,7 @@ Only `download` uses the internet; tracing and profiling run offline from your c
 | `trace failed (exit N); see .../trace.log` | Read the end of `dooly-out/NAME/trace.log`. If vLLM says the attention backend is not supported on your GPU, try another `--attention-backend`. |
 | `profile exit 1` or `ops without a working parent` above 0 | Read `dooly-out/NAME/profile.log`; please report it with the log. |
 | KV cache too small for the trace batch | Add `--gpu-memory-cap 0.95`. |
+| `token budget N of M (the GPU could not run more ...)` in the summary | A long `--max-seq-len` (e.g. 262144): the profiling engine did not start with a budget of `--max-seq-len` tokens per step, so it was started with half, and so on, until it did ([Long contexts](#long-contexts)). Nothing to do unless you need the longer steps: then `--gpu-memory-cap 0.975` (when `profile.log` says the KV cache did not fit) or a larger `--tp`. |
 | `argument --profiler-args: expected one argument` | Use the `=` form: `--profiler-args=--overwrite`. |
 | `0 result rows` when running again with the same `--out` | Operations already in that folder's `profile.db` are not measured again (DoolyProf reuses what it has). Use a new `--out`, or add `--profiler-args=--overwrite` to measure again. |
 | `Docker Hub has a newer jhkjames1110/doolyprof:latest (built ...) than this machine (built ...)` | Your copy of the image was built before Docker Hub's. Run the `docker pull` command it prints. |

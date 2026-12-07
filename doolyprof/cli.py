@@ -4,6 +4,8 @@
                                 [--attention-backend B] [--flash-attn-version N] [--gpu-memory-cap F]
                                 [--max-batch-size N] [--max-seq-len N] [--profile-comm] [--gpus N]
                                 [--tracer-args=...] [--profiler-args=...]
+    python -m doolyprof.cli run-many --models-file FILE --out DIR [--db DB] [--gpus N] [--plan-only]
+                                     [--overwrite] [dooly run options, the default of every line]
     python -m doolyprof.cli trace   <run-tracer.py arguments>
     python -m doolyprof.cli profile <run-profiler.py arguments>
     python -m doolyprof.cli test    [suite ...]
@@ -23,7 +25,10 @@ them under runs/<run>/ next to the run's measurements, for debugging later. It r
 (docker/dooly-docker.sh sets it), else on GPUs nobody else is on: one, or with
 --profile-comm one per rank of the largest group (--gpus N to say how many).
 Results DB already has for this
-GPU and engine (e.g. imported from DoolyDB) are reused, not measured again. ``trace`` and ``profile`` pass
+GPU and engine (e.g. imported from DoolyDB) are reused, not measured again, shape by shape.
+``run-many`` profiles the models FILE lists (one per line, with its own dooly run options) into
+one database, one model per GPU: it traces and plans them all first, so that each shape any of
+them needs is measured once, by one run (see doolyprof/run_many.py). ``trace`` and ``profile`` pass
 their arguments to the scripts unchanged. ``test`` runs the unit and emulation
 suites in doolyprof/tests. ``export`` writes DB's measurements as a tree of CSV
 files under DIR (compute/<gpu>/<engine>/<backend>/<model>/<deployment>/ and
@@ -45,7 +50,7 @@ TRACER = os.path.join(ROOT, "run", "run-tracer.py")
 PROFILER = os.path.join(ROOT, "run", "run-profiler.py")
 SUITES = ["tracer_ops", "taint_parse", "signature_fields", "op_args", "triton_scope", "taint_config_cache",
           "moe_routing", "compile_wrapper", "subprocess_result", "dp_ep_emulation", "sp_moe_emulation",
-          "comm_emulation", "profiles", "cli_run", "cpu_pin", "jit_boundary"]
+          "comm_emulation", "profiles", "cli_run", "cpu_pin", "jit_boundary", "shape_reuse", "run_many", "token_budget"]
 
 
 def _script(path, args, log=None):
@@ -175,12 +180,12 @@ def _run_rows(db, after):
         return None, []
 
 
-def _keep_run_files(db, after, files):
+def _keep_run_files(db, after, files, uids=None):
     """Keep ``files`` ({name: path}: this run's logs and trace) with each run after run_id ``after``
-    in DB (run_files, as ``<name>.gz``), with the home directory, user and host written generically
-    (profile_db.portable_text), so that ``dooly export`` ships them with the run's measurements. The
-    run_uids they were kept with; [] when DB recorded no run (the profiler stopped before it could)
-    or cannot be written."""
+    (or with the runs ``uids`` names) in DB (run_files, as ``<name>.gz``), with the home directory,
+    user and host written generically (profile_db.portable_text), so that ``dooly export`` ships
+    them with the run's measurements. The run_uids they were kept with; [] when DB recorded no run
+    (the profiler stopped before it could) or cannot be written."""
     import sqlite3
     from doolyprof.profiler import db as profile_db
     blobs = {}
@@ -192,8 +197,9 @@ def _keep_run_files(db, after, files):
         con = sqlite3.connect(db)
         try:
             profile_db.init_schema(con)
-            uids = [r[0] for r in con.execute("SELECT run_uid FROM profile_runs WHERE run_id > ? ORDER BY run_id",
-                                              (after,))]
+            if uids is None:
+                uids = [r[0] for r in con.execute("SELECT run_uid FROM profile_runs WHERE run_id > ? ORDER BY run_id",
+                                                  (after,))]
             for uid in uids:
                 for name, data in sorted(blobs.items()):
                     profile_db.add_run_file(con, uid, name, data)
@@ -226,6 +232,10 @@ def cmd_run(argv):
                         "(Kimi-K3 on one A100: 0.975)")
     p.add_argument("--max-batch-size", type=int, default=2)
     p.add_argument("--max-seq-len", type=int, default=128)
+    p.add_argument("--max-num-batched-tokens", type=int, default=None,
+                   help="the profiling engine's token budget, used as given; by default --max-seq-len, halved until "
+                        "the engine starts when the GPU cannot run it (then steps of more new tokens are not "
+                        "measured)")
     p.add_argument("--dtype", default="bfloat16")
     p.add_argument("--tracer-args", default="", help="extra run-tracer.py arguments, one string")
     p.add_argument("--profiler-args", default="",
@@ -367,6 +377,8 @@ def _run(a, gpu):
                  "--attention-backend", a.attention_backend, "--max-batch-size", str(a.max_batch_size),
                  "--max-seq-len", str(a.max_seq_len), "--gpu", gpu,
                  "--db-path", db] + cap + (["--profile-comm"] if a.profile_comm else [])
+                 + (["--max-num-batched-tokens", str(a.max_num_batched_tokens)]
+                    if a.max_num_batched_tokens is not None else [])
                  + profiler_extra, log=log)
     text = open(log, errors="replace").read()
     # the rows this run added to the database (a batch shape measured twice in one run is one row)
@@ -374,12 +386,16 @@ def _run(a, gpu):
     if rows is None:
         rows = sum(int(n) for n in re.findall(r"Wrote (\d+) results", text))
     unresolved = text.count("no working parent")
+    budget = re.search(r"engine started with max_num_batched_tokens=(\d+) \(default (\d+)\)", text)
     comm = ""
     if a.profile_comm:
         skipped = re.findall(r"Calls recorded on (\d+)-rank groups are not profiled", text)
         comm = ", collective measurements: " + (", ".join(f"{k} on {topo} x{size}" for topo, size, k in coll)
                                                  or "none")
         comm += f" (skipped {'/'.join(skipped)}-rank groups)" if skipped else ""
+    if budget:
+        comm += (f", token budget {budget.group(1)} of {budget.group(2)} (the GPU could not run more; steps of "
+                 f"more new tokens not measured)")
     print(f"[dooly] profile exit {rc} in {time.time() - t0:.0f}s: "
           f"{rows} result rows, {unresolved} ops without a working parent{comm}", flush=True)
     kept = _keep_run_files(db, before, {"trace.log": os.path.join(out, "trace.log"), "profile.log": log,
@@ -470,6 +486,9 @@ def main(argv=None):
     command, rest = argv[0], argv[1:]
     if command == "run":
         return cmd_run(rest)
+    if command == "run-many":
+        from doolyprof.run_many import cmd_run_many
+        return cmd_run_many(rest)
     if command == "trace":
         return _script(TRACER, rest)
     if command == "profile":

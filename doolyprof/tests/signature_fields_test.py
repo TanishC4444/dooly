@@ -101,6 +101,64 @@ def test_impl_contract_soft_cap_alibi_sinks():
     assert _extract_module_state_hash(m) == base
 
 
+def test_pinned_flash_attn_version_splits_attention_only():
+    """Every FlashAttention version is one implementation class (vLLM sets the version after
+    construction), so the version a run pins joins the attention state: an FA4 run must never
+    reuse FA2 measurements. Modules without an attention implementation are unaffected."""
+    from doolyprof.tracer.hooks import pin_impl_settings
+    plain = types.SimpleNamespace(hidden_size=4096, eps=1e-5)
+    base, plain_base = _extract_module_state_hash(attention_like()), _extract_module_state_hash(plain)
+    try:
+        pin_impl_settings(flash_attn_version=2)
+        fa2 = _extract_module_state_hash(attention_like())
+        assert _extract_module_state_hash(plain) == plain_base
+        pin_impl_settings(flash_attn_version=4)
+        fa4 = _extract_module_state_hash(attention_like())
+        assert len({base, fa2, fa4}) == 3, (base, fa2, fa4)
+        pin_impl_settings(flash_attn_version=4)
+        assert _extract_module_state_hash(attention_like()) == fa4  # deterministic
+        pin_impl_settings(flash_attn_version=None)                  # None pins nothing
+        assert _extract_module_state_hash(attention_like()) == base
+    finally:
+        pin_impl_settings()
+    assert _extract_module_state_hash(attention_like()) == base
+
+
+def test_flash_attn_versions_are_separate_deployments():
+    """The attention operations of two FlashAttention versions differ (above), and so do their
+    deployments: an FA2 and an FA4 run of one model into one database get a profiled_models row
+    each, with only their own operations, not one row listing both versions' attention."""
+    import sqlite3
+    import tempfile
+    from doolyprof.profiler import db as profile_db
+    from doolyprof.profiler.profiler import Profiler
+
+    def write(db, version, attention_sig):
+        fake = types.SimpleNamespace(db_path=db, dtype=torch.bfloat16, attention_backend="FLASH_ATTN", tp_config=1,
+                                     kv_cache_dtype="auto", ep_config=1, device="gpu-x", engine="vllm-x",
+                                     stack={"backend": f"FLASH_ATTN-fa{version}"})
+        op = lambda name: types.SimpleNamespace(operation_name=name, count=32)
+        model = types.SimpleNamespace(name="org/m", model_family="fam", collective_ops=[], all_resolved_ops=[
+            (op("Attention"), None, attention_sig, "[]"), (op("aten::linear"), None, "lin", "[]")])
+        Profiler.write_to_models_db(fake, [model])
+
+    with tempfile.TemporaryDirectory() as d:
+        db = os.path.join(d, "p.db")
+        con = sqlite3.connect(db)
+        profile_db.init_schema(con)
+        con.close()
+        write(db, 2, "attn-fa2")
+        write(db, 4, "attn-fa4")
+        write(db, 4, "attn-fa4")  # the same deployment again: its row is reused
+        con = sqlite3.connect(db)
+        rows = con.execute("""SELECT pm.backend_version, s.signature_hash, mo.count FROM profiled_models pm
+                              JOIN model_operations mo USING (model_id) JOIN signatures s USING (operation_id)
+                              ORDER BY 1, 2""").fetchall()
+        con.close()
+    assert rows == [("FLASH_ATTN-fa2", "attn-fa2", 32), ("FLASH_ATTN-fa2", "lin", 32),
+                    ("FLASH_ATTN-fa4", "attn-fa4", 32), ("FLASH_ATTN-fa4", "lin", 32)], rows
+
+
 def test_sliding_window_still_splits():
     assert _extract_module_state_hash(attention_like(sliding_window=None)) != \
         _extract_module_state_hash(attention_like(sliding_window=4096))
@@ -187,6 +245,40 @@ def test_impl_class_in_state_hash():
         pass
     b.impl = OtherImpl(32, 128, 0.088, 8, None, None, "auto", None, b.attn_type, None, None)
     assert _extract_module_state_hash(a) != _extract_module_state_hash(b)
+
+
+def test_attention_inside_a_wrapper_splits_the_wrapper():
+    """A module profiled whole that runs an attention layer inside it (Qwen3NextAttention: gate,
+    norms and projections around its Attention child) hashes with that layer's backend: under
+    FlashAttention and FlashInfer, or two FlashAttention versions, it is two operations. Wrappers
+    without an attention layer, and the attention layer itself, hash as before."""
+    from doolyprof.tracer.hooks import pin_impl_settings
+
+    def wrapper(child):
+        w = types.SimpleNamespace(num_heads=16, head_dim=256, training=False)
+        w._modules = {"q_norm": types.SimpleNamespace(eps=1e-6, _modules={}), "attn": child}
+        return w
+
+    class OtherImpl(FakeImpl):
+        pass
+    a, b = attention_like(), attention_like()
+    b.impl = OtherImpl(32, 128, 0.088, 8, None, None, "auto", None, b.attn_type, None, None)
+    assert _extract_module_state_hash(wrapper(a)) != _extract_module_state_hash(wrapper(b))
+    try:
+        pin_impl_settings(flash_attn_version=2)
+        fa2 = _extract_module_state_hash(wrapper(attention_like()))
+        pin_impl_settings(flash_attn_version=4)
+        fa4 = _extract_module_state_hash(wrapper(attention_like()))
+    finally:
+        pin_impl_settings()
+    assert fa2 != fa4
+    # nested deeper still counts; a wrapper of plain modules hashes on its own attrs only
+    deep = types.SimpleNamespace(training=False, _modules={"inner": wrapper(attention_like())})
+    assert _extract_module_state_hash(deep) != ""
+    plain = types.SimpleNamespace(num_heads=16, head_dim=256, training=False,
+                                  _modules={"q_norm": types.SimpleNamespace(eps=1e-6, _modules={})})
+    canonical = (("head_dim", 256), ("num_heads", 16))
+    assert _extract_module_state_hash(plain) == hashlib.blake2b(repr(canonical).encode(), digest_size=6).hexdigest()
 
 
 def _moe_layer(**layout):

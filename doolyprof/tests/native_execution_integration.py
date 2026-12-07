@@ -112,6 +112,23 @@ def probe(module, original, add_copy, folder):
     return records[0]
 
 
+def profile_fixed_raw_ops(profiler, model):
+    """Exercise the native raw-op timer/writers with test-local copy controls.
+
+    Upstream now profiles raw ops in another process. These probes already own
+    a CUDA context and inject local wrappers, so keep this explicitly scoped
+    test in its process. This does not validate production process orchestration.
+    """
+    if any(m.is_module or getattr(m, 'bound_layer', None) is not None
+           for m, *_ in model.to_profile_resolved):
+        raise ValueError('Fixed raw-op probe cannot execute model-bound layers')
+    model_max = model.get_max_model_len()
+    profiler.max_model_len = min(profiler.max_seq_len, model_max) if model_max else profiler.max_seq_len
+    results = profiler._profile_raw_ops(model, model.to_profile_resolved) if model.to_profile else []
+    profiler.write_to_models_db([model])
+    profiler.write_to_results_db(results)
+
+
 def stage(a, root, trace, label, add_copy):
     import torch
     import vllm._custom_ops
@@ -160,7 +177,7 @@ def stage(a, root, trace, label, add_copy):
             callable_obj = wrapped_callable(callable_obj, add_copy)
         return native_profile(module, model, callable_obj, *args, **kwargs)
     profiler._profile_single_raw_op = profile_raw
-    profiler.profile([model])
+    profile_fixed_raw_ops(profiler, model)
     after = snapshot(dbpath)
     result = {"stage": label, "copy_in_timed_callable": add_copy,
               "scheduled": sorted(scheduled), "hashes": hashes, "records": records,
@@ -255,7 +272,8 @@ def main():
                 write(root / "report.json", {"pass": False, "status": "running", "checks": checks})
             write(root / "report.json", {"pass": True, "checks": checks,
                   "scope": "Real-model trace, native resolution of two raw ops, real GPU timings and native DB writes/reuse; "
-                           "copy injected into timed callable and freshly probed. Whole-model modified tracing, Attention, "
+                           "copy injected into timed callable and freshly probed, in a test-local raw-op process. "
+                           "Production subprocess orchestration, whole-model modified tracing, Attention, "
                            "export/import and simulator compatibility are outside this test."})
     except Exception as exc:
         write(root / "report.json", {"pass": False, "checks": checks, "error": repr(exc),

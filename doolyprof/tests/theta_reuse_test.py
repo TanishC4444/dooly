@@ -143,8 +143,10 @@ class ThetaReuseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = tmp + '/reuse.db'
             with sqlite3.connect(path) as db:
-                db.execute('CREATE TABLE results(signature_hash TEXT, device TEXT, engine TEXT)')
-                db.execute('INSERT INTO results VALUES (?, ?, ?)', (signature(sample()), 'gpu', 'vllm-0.31.0'))
+                from doolyprof.profiler.db import init_schema
+                init_schema(db)
+                db.execute('INSERT INTO results(signature_hash, device, engine) VALUES (?, ?, ?)',
+                           (signature(sample()), 'gpu', 'vllm-0.31.0'))
             selected, _ = ModuleComparator().prune_overlaps(
                 [[(sample(1000000.0), None), (sample(1000000.0, copy_kernel=True), None)]],
                 ['model'], path, device='gpu', engine='vllm-0.31.0')
