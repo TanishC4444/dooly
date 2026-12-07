@@ -151,3 +151,20 @@ wrong experts and native graph/eager dtype differences still fail.
 Start a new output directory after updating the branch. Existing PR/Attention
 evidence does not need rerunning. MoE replay correctness and timing remain
 unvalidated until the corrected GPU collection completes.
+
+## Pack results after reopening a terminal
+
+Shell variables from a closed terminal are not required. After updating the
+branch, this command finds the newest timestamped MoE result directory in your
+home directory that contains a report, prints its path and completion state,
+and writes a consistently named ZIP:
+
+```bash
+"$HOME/.venvs/dooly-vllm-0310/bin/python" \
+  "$HOME/dooly-execution-fingerprint/doolyprof/tests/pack_diagnostics.py" \
+  --latest-prefix dooly-moe-replay- --out "$HOME/dooly-moe-latest.zip"
+```
+
+It does not restart tests. An incomplete report is identified in the output;
+packing it does not convert it into a completed collection. An absent input
+directory is rejected instead of creating an empty evidence archive.

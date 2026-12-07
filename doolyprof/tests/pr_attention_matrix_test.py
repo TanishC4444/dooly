@@ -13,6 +13,20 @@ from doolyprof.tests.attention_accuracy_probe import relative_error,forward_opti
 
 
 class PRAttentionMatrixTest(unittest.TestCase):
+    def test_latest_packer_resolves_reports_without_shell_variables(self):
+        from doolyprof.tests.pack_diagnostics import latest_run,pack
+        with tempfile.TemporaryDirectory() as temp:
+            home=Path(temp)
+            for name in ('dooly-moe-replay-20261207-083607','dooly-moe-replay-20261207-093607'):
+                folder=home/name;folder.mkdir();(folder/'report.json').write_text('{}')
+            (home/'dooly-moe-replay-20261207-103607').mkdir()  # no report yet
+            (home/'dooly-moe-replay-20261207-113607.zip').write_text('archive')
+            self.assertEqual(latest_run('dooly-moe-replay-',home).name,'dooly-moe-replay-20261207-093607')
+            with self.assertRaises(ValueError):latest_run('../',home)
+            with self.assertRaises(ValueError):latest_run('missing-',home)
+            with self.assertRaises(ValueError):pack(home/'missing',home/'empty.zip')
+            self.assertFalse((home/'empty.zip').exists())
+
     def test_value_replay_never_replans_shared_backend_buffers(self):
         captured=object()
         def unsafe_build():
