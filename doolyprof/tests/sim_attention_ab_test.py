@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from doolyprof.tests.sim_attention_ab_common import (SHAPES,LATENCIES,stats,write,audit_db,make_graph_db,
     assert_attention_only,assert_cache_only,workloads,summarize_requests,compare,snapshot_batch,replay_scheduler_output,compare_practice)
-from doolyprof.tests.sim_attention_ab_worker import strict_predictor,IncompletePrediction,engine_kwargs,practice_token_ids
+from doolyprof.tests.sim_attention_ab_worker import strict_predictor,IncompletePrediction,engine_kwargs,practice_token_ids,observe_schedule
 
 
 def fixture(root):
@@ -43,6 +43,16 @@ def fixture(root):
 
 
 class SimAttentionABTest(unittest.TestCase):
+    def test_scheduler_observer_preserves_runtime_arguments(self):
+        record=dict(total_tokens=512,prefill=[[512,0]],decode=[])
+        output=replay_scheduler_output(record);seen=[];batches=[];observer=[0.]
+        def schedule(throttle,**kwargs):
+            seen.append((throttle,kwargs));return output
+        capture=observe_schedule(schedule,batches,observer)
+        self.assertIs(capture(True,custom_flag=1),output)
+        self.assertEqual(seen,[(True,{'custom_flag':1})])
+        self.assertEqual(batches,[record]);self.assertGreaterEqual(observer[0],0)
+
     def test_practice_tokenizer_mapping_is_not_used_as_token_ids(self):
         tokenizer=SimpleNamespace(chat_template='chat',apply_chat_template=lambda *a,**k:{'input_ids':[1,2,3],'attention_mask':[1,1,1]})
         self.assertEqual(practice_token_ids(tokenizer,'hello'),[1,2,3])

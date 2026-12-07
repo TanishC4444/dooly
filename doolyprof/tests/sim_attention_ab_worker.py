@@ -31,6 +31,15 @@ def practice_token_ids(tokenizer,prompt):
     return value
 
 
+def observe_schedule(schedule,batches,observer):
+    def capture(*args,**kwargs):
+        output=schedule(*args,**kwargs);begin=time.perf_counter()
+        if output.total_num_scheduled_tokens:batches.append(snapshot_batch(output))
+        observer[0]+=time.perf_counter()-begin
+        return output
+    return capture
+
+
 def engine_kwargs(c):
     return dict(model=c['model'],dtype='bfloat16',tensor_parallel_size=1,seed=42,
         max_model_len=c['live_context'],max_num_seqs=c['max_num_seqs'],
@@ -124,12 +133,7 @@ def actual(c):
             for _ in range(2):llm.generate(inputs,sampling_params=params,use_tqdm=False)
             for repeat in range(c['repeats']):
                 batches=[];observer=[0.0];schedule=core.scheduler.schedule
-                def capture_schedule():
-                    output=schedule();begin=time.perf_counter()
-                    if output.total_num_scheduled_tokens:batches.append(snapshot_batch(output))
-                    observer[0]+=time.perf_counter()-begin
-                    return output
-                core.scheduler.schedule=capture_schedule
+                core.scheduler.schedule=observe_schedule(schedule,batches,observer)
                 start_event,end_event=torch.cuda.Event(enable_timing=True),torch.cuda.Event(enable_timing=True)
                 try:
                     torch.cuda.synchronize();begin=time.perf_counter();start_event.record()
