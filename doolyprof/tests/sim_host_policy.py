@@ -29,15 +29,16 @@ def fit_cpu_policy(calibration):
         perturbations.append(abs(instrumented/reference-1))
         for trial in record['trials']:
             for row in trial['host_calls']:
-                if row['component']=='request_input':inputs.append(row['cpu_ms'])
+                if 'processing_cpu_ms' not in row:raise HostPolicyError('CPU samples must explicitly exclude executor waiting')
+                if row['component']=='request_input':inputs.append(row['processing_cpu_ms'])
                 if row['component']!='engine_step':continue
                 if len(row['scheduled'])>1:raise HostPolicyError('Unsupported multiple schedules per engine step')
-                if not row['scheduled']:drain.append(row['cpu_ms']);continue
-                key=bucket(row['scheduled'][0]);groups.setdefault(key,[]).append(row['cpu_ms'])
+                if not row['scheduled']:drain.append(row['processing_cpu_ms']);continue
+                key=bucket(row['scheduled'][0]);groups.setdefault(key,[]).append(row['processing_cpu_ms'])
     if not inputs or not drain or not groups:raise HostPolicyError('Host calibration incomplete')
     if statistics.median(perturbations)>.05:
         raise HostPolicyError('CPU instrumentation changed median elapsed time by more than 5%')
-    return dict(schema=1,source='Independent main-thread CPU time',
+    return dict(schema=2,source='Independent main-thread CPU processing, excluding executor queue waits',
         overlap='Per scheduled batch max(predicted GPU, measured CPU); input/drain additive',
         caveat='Candidate critical-path model; validate against held-out batches and a paper baseline',
         calibration_sha256=hashlib.sha256(json.dumps(calibration,sort_keys=True).encode()).hexdigest(),
@@ -77,7 +78,8 @@ def validate_cpu_policy(policy,audit,tolerance=.10):
             if row['component']!='engine_step' or not row['scheduled']:continue
             if len(row['scheduled'])!=1:raise HostPolicyError('Unsupported multi-schedule step')
             shape=row['scheduled'][0];key=bucket(shape)
-            measured.setdefault(key,[]).append(row['cpu_ms'])
+            if 'processing_cpu_ms' not in row:raise HostPolicyError('Held-out samples do not exclude executor waiting')
+            measured.setdefault(key,[]).append(row['processing_cpu_ms'])
             predicted.setdefault(key,[]).append(cpu_step_ms(policy,shape))
     for key,values in measured.items():
         actual=statistics.mean(values);estimate=statistics.mean(predicted[key])

@@ -34,4 +34,5 @@ jobs:
           doolyprof/tests/pr_attention_matrix_test.py
           doolyprof/tests/moe_routing_test.py
           doolyprof/tests/moe_replay_test.py
-          doolyprof/tests/sim_attention_ab_test.py -q
+          doolyprof/tests/sim_attention_ab_test.py
+          doolyprof/tests/sim_cpu_audit_test.py -q

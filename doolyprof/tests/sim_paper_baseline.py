@@ -85,6 +85,7 @@ def actual(root):
             references=[run_batch(batch,prompt,f'ref-{batch}-{prompt}-{i}') for i in range(3)]
             recorder=HostRecorder();trials=[]
             try:
+                recorder.exclude_executor_waits(core.model_executor)
                 for owner,attribute,name in [(engine,'add_request','request_input'),(engine,'step','engine_step'),
                                              (core.scheduler,'schedule','schedule')]:recorder.wrap(owner,attribute,name)
                 for i in range(3):
@@ -99,6 +100,7 @@ def actual(root):
         for i in range(2):run_batch(batch,prompt,f'held-warm-{batch}-{i}')
         recorder=HostRecorder();trials=[]
         try:
+            recorder.exclude_executor_waits(core.model_executor)
             for owner,attribute,name in [(engine,'add_request','request_input'),(engine,'step','engine_step'),
                                          (core.scheduler,'schedule','schedule')]:recorder.wrap(owner,attribute,name)
             for i in range(3):

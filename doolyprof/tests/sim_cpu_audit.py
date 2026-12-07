@@ -22,7 +22,7 @@ class HostRecorder:
 
     @contextmanager
     def measure(self,name):
-        wall=time.perf_counter_ns();cpu=time.thread_time_ns();frame=[0,0]
+        wall=time.perf_counter_ns();cpu=time.thread_time_ns();frame=[0,0,0,0]
         scheduled_start=len(self.scheduled)
         self.stack.append(frame)
         try:yield
@@ -33,9 +33,31 @@ class HostRecorder:
                 wall_ms=elapsed_wall/1e6,cpu_ms=elapsed_cpu/1e6,
                 self_cpu_ms=max(0,elapsed_cpu-frame[0])/1e6,
                 self_wall_ms=max(0,elapsed_wall-frame[1])/1e6,
+                processing_cpu_ms=max(0,elapsed_cpu-frame[2])/1e6,
+                response_wait_cpu_ms=frame[2]/1e6,response_wait_wall_ms=frame[3]/1e6,
                 scheduled=self.scheduled[scheduled_start:] if name=='engine_step' else []))
             if self.stack:
                 self.stack[-1][0]+=elapsed_cpu;self.stack[-1][1]+=elapsed_wall
+                self.stack[-1][2]+=elapsed_cpu if name.endswith('_wait') else frame[2]
+                self.stack[-1][3]+=elapsed_wall if name.endswith('_wait') else frame[3]
+
+    def wrap_context_enter(self,owner,attribute,name):
+        """Exclude only queue readiness waiting; retain response deserialization."""
+        original=getattr(owner,attribute)
+        @contextmanager
+        def measured(*args,**kwargs):
+            context=original(*args,**kwargs)
+            with self.measure(name):value=context.__enter__()
+            try:yield value
+            except BaseException:
+                if not context.__exit__(*sys.exc_info()):raise
+            else:context.__exit__(None,None,None)
+        self.originals.append((owner,attribute,original));setattr(owner,attribute,measured)
+
+    def exclude_executor_waits(self,executor):
+        for queue in executor.response_mqs:
+            self.wrap_context_enter(queue,'acquire_read','worker_response_wait')
+        self.wrap_context_enter(executor.rpc_broadcast_mq,'acquire_write','worker_dispatch_wait')
 
     def wrap(self,owner,attribute,name):
         original=getattr(owner,attribute)
