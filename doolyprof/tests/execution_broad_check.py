@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import traceback
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -22,6 +23,26 @@ DTYPES = ('bfloat16', 'float32')
 TOKENS = (1, 32, 512)
 LAYOUTS = ('contiguous', 'strided')
 VARIANTS = ('baseline', 'outside_noise', 'extra_copy', 'extra_cast')
+
+
+def wait_for_idle(gpu, check, pause=time.sleep, attempts=5):
+    """Allow recent utilization to settle; never relax the GPU acceptance rule."""
+    for attempt in range(attempts):
+        available = check()
+        if available is not None and gpu in available[0]:
+            return
+        reason = available[1].get(gpu, '') if available is not None else ''
+        if not reason.startswith('running kernels') or attempt == attempts-1:
+            raise RuntimeError(f'Need an idle GPU for reproducibility; availability: {available}')
+        pause(1)
+
+
+def prepare_output(out):
+    # A previous preflight failure created an empty folder in older versions.
+    # Accept that empty folder, but never overwrite partial GPU evidence.
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        raise FileExistsError('Output already contains evidence: '+str(out))
 
 
 def write(path, obj):
@@ -171,11 +192,9 @@ def main():
         worker(out, a.worker)
         return
     if not a.analyze_only:
-        out.mkdir(parents=True, exist_ok=False)
         from doolyprof.profiler.utils.gpu_memory import free_gpus
-        available = free_gpus()
-        if available is None or a.gpu not in available[0]:
-            raise SystemExit(f'Need an idle GPU for reproducibility; availability: {available}')
+        wait_for_idle(a.gpu, free_gpus)
+        prepare_output(out)
         env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(a.gpu))
         for repeat in range(a.repeats):
             print(f'Process {repeat+1}/{a.repeats}: 336 cases', flush=True)

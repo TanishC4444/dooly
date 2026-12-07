@@ -39,6 +39,10 @@ replay checks and successful reports before skipping them. The prior report and
 attempt logs are preserved. Partially created failed output directories are not
 overwritten; inspect those failures separately. A GPU change is retained in each
 attempt's GPU snapshot; compare measurements only within the appropriate device.
+An empty broad-panel directory left by an older preflight refusal is safe to
+resume. The broad panel retries utilization-only refusals briefly using the same
+idle criterion; persistent activity, locks, occupied memory and other-user
+process checks remain blocking.
 
 ## Coverage
 
