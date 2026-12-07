@@ -7,11 +7,22 @@ import unittest
 from unittest.mock import patch
 
 import torch
-from doolyprof.tests.moe_replay_probe import routing_ids, check_result, REVISIONS
+from doolyprof.tests.moe_replay_probe import routing_ids, check_result, REVISIONS, initialize_expert_weights
 from doolyprof.tests.moe_replay_matrix import expected_blocks, summarize, main
 
 
 class MoEReplayTest(unittest.TestCase):
+    def test_dummy_expert_initialization_handles_inference_parameters(self):
+        layer=torch.nn.Module()
+        with torch.inference_mode():
+            for name in ('w13_weight','w2_weight'):
+                layer.register_parameter(name,torch.nn.Parameter(torch.zeros(4,8,8),requires_grad=False))
+        initialized=initialize_expert_weights(layer)
+        self.assertEqual(len(initialized),2)
+        self.assertTrue(all(torch.isfinite(p).all() and p.abs().max()>0 for p in layer.parameters()))
+        layer.register_parameter('w2_weight',torch.nn.Parameter(torch.zeros(4,8),requires_grad=False))
+        with self.assertRaisesRegex(RuntimeError,'packed'):initialize_expert_weights(layer)
+
     def test_routing_patterns_are_valid_and_cover_idle_and_loaded_experts(self):
         for n in (1,8,128,512):
             for pattern in ('balanced','hot','skewed'):

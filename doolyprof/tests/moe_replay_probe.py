@@ -50,6 +50,22 @@ def check_result(actual, expected, ids, expected_ids, weights, expected_weights,
     torch.testing.assert_close(weights, expected_weights, rtol=1e-5, atol=1e-6)
 
 
+def initialize_expert_weights(layer):
+    """Give dummy experts an observable scale, including inference-mode parameters."""
+    import torch
+    initialized = []
+    with torch.inference_mode():
+        for name, p in layer.named_parameters():
+            if name.rsplit('.', 1)[-1] in ('w13_weight', 'w2_weight'):
+                if p.ndim != 3 or not p.is_floating_point():
+                    raise RuntimeError('Quantized/packed experts need a separate numerical adapter')
+                p.normal_(0, .02)
+                initialized.append(dict(name=name, shape=list(p.shape), dtype=str(p.dtype)))
+    if len(initialized) != 2:
+        raise RuntimeError('Expected exactly two unquantized expert matrices; refusing guessed layout')
+    return initialized
+
+
 def collect(a):
     os.environ.update(CUDA_VISIBLE_DEVICES=str(a.gpu), VLLM_ENABLE_V1_MULTIPROCESSING='0')
     for key in ('VLLM_FAKE_TP', 'VLLM_FAKE_DP', 'VLLM_FAKE_EP'):
@@ -86,18 +102,7 @@ def collect(a):
     hidden_size = int(runner.vllm_config.model_config.hf_config.hidden_size)
     dtype = getattr(torch, a.dtype)
     router = layer.router
-    initialized = []
-    # Dummy-loader scales can hide a wrong expert behind absolute tolerance.
-    # Reinitialize only the tested unquantized expert matrices to make routing observable.
-    with torch.no_grad():
-        for pname, p in layer.named_parameters():
-            if pname.rsplit('.', 1)[-1] in ('w13_weight', 'w2_weight'):
-                if p.ndim != 3 or not p.is_floating_point():
-                    raise RuntimeError('Quantized/packed experts need a separate numerical adapter')
-                p.normal_(0, .02)
-                initialized.append(dict(name=pname, shape=list(p.shape), dtype=str(p.dtype)))
-    if len(initialized) != 2:
-        raise RuntimeError('Expected exactly two unquantized expert matrices; refusing guessed layout')
+    initialized = initialize_expert_weights(layer)
     timer = object.__new__(Profiler)
     def reject(*args, **kwargs):
         raise RuntimeError('Graph timer attempted event fallback')
