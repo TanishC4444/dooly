@@ -11,7 +11,7 @@ def profile_engine_overrides(cfg,script):
     """Tracing needs a free batch cardinality; serving/profiling keep their own cap."""
     tracing=Path(script).name=='run-tracer.py'
     return dict(kv_cache_memory_bytes=cfg['kv_bytes'],
-                max_num_seqs=cfg.get('trace_num_seqs',32) if tracing else cfg['max_num_seqs'],
+                max_num_seqs=cfg.get('trace_num_seqs',32) if tracing else cfg.get('profile_num_seqs',8),
                 max_num_batched_tokens=cfg['token_budget'])
 
 

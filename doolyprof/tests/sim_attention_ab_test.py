@@ -67,14 +67,35 @@ class SimAttentionABTest(unittest.TestCase):
         namespace={}
         exec(compile(ast.Module(body=functions,type_ignores=[]),str(source),'exec'),namespace)
         choose_trace_batch=namespace['choose_trace_batch']
-        cfg=dict(kv_bytes=2*1024**3,max_num_seqs=4,trace_num_seqs=32,token_budget=512)
+        cfg=dict(kv_bytes=2*1024**3,max_num_seqs=4,trace_num_seqs=32,profile_num_seqs=8,token_budget=512)
         registry={2,4,14,16,20,21,24,64,128,512,896,4096,4864,10922,32768,151936}
         with self.assertRaises(ValueError):choose_trace_batch(3,47,4,512,registry)
         trace=profile_engine_overrides(cfg,'/repo/doolyprof/run/run-tracer.py')
         batch,length=choose_trace_batch(3,47,trace['max_num_seqs'],512,registry|{32})
         self.assertGreater(batch,4);self.assertLessEqual(batch*length,512)
-        self.assertEqual(profile_engine_overrides(cfg,'run-profiler.py')['max_num_seqs'],4)
-        self.assertEqual(profile_engine_overrides(cfg,'spawn_main')['max_num_seqs'],4)
+        self.assertEqual(profile_engine_overrides(cfg,'run-profiler.py')['max_num_seqs'],8)
+        self.assertEqual(profile_engine_overrides(cfg,'spawn_main')['max_num_seqs'],8)
+        self.assertEqual(engine_kwargs(dict(cfg,model='model',live_context=2048,backend='FLASH_ATTN'))['max_num_seqs'],4)
+
+    def test_request_axis_uses_scheduled_requests_in_both_arms(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db,_,_=fixture(Path(tmp))
+            with sqlite3.connect(db) as con:
+                con.execute('DELETE FROM model_operations WHERE operation_id=1')
+                con.execute('UPDATE results SET num_requests=num_tokens WHERE signature_hash=?',('b'*16,))
+            seen=[]
+            def predict(operation_name,num_tokens=None):
+                seen.append(num_tokens);return float(num_tokens)
+            latency=SimpleNamespace(predictions={'linear_bbbbbbbb':{(i,):i for i in range(1,6)}},predict_simple=predict)
+            p=SimpleNamespace(model_operations={('linear','b'*16):3},model_collectives=[],context_split_ops=set(),
+                              latency_predictor=latency,db_path=str(db))
+            p.estimate_step_latency=lambda scheduled:3*p.latency_predictor.predict_simple(
+                'linear_bbbbbbbb',num_tokens=scheduled.total_num_scheduled_tokens)
+            strict_predictor(p)
+            self.assertEqual(p.estimate_step_latency(replay_scheduler_output(dict(total_tokens=512,prefill=[[512,0]],decode=[]))),3)
+            self.assertEqual(seen,[1])
+            self.assertEqual(p.ab_request_axis_operations,['linear_bbbbbbbb'])
+            self.assertEqual(p.estimate_step_latency(replay_scheduler_output(dict(total_tokens=4,prefill=[],decode=[128]*4))),12)
 
     def test_compact_archive_preserves_predictions_and_db_but_omits_models(self):
         import zipfile

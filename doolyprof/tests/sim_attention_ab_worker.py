@@ -180,7 +180,7 @@ def strict_predictor(predictor):
             raise IncompletePrediction('Missing required predictor: '+str(keys))
     import sqlite3
     con=sqlite3.connect(predictor.db_path);con.row_factory=sqlite3.Row
-    bounds={}
+    bounds={};request_axes=set()
     try:
         for (op,sig),_ in predictor.model_operations.items():
             rows=[dict(r) for r in con.execute('SELECT * FROM results WHERE signature_hash=?',(sig,))]
@@ -191,13 +191,21 @@ def strict_predictor(predictor):
                     {'kv_cache_size':'kv_cache_size','prefill_chunk_size':'prefill_chunk_size'} if phase=='prefill'
                     else {'kv_cache_size':'kv_cache_size','batch_size':'num_requests'})
                 bounds[key]={axis:(min(r[col] for r in subset),max(r[col] for r in subset)) for axis,col in axes.items()}
+                if (phase=='simple' and len({r['num_requests'] for r in subset})>1
+                        and all(r['num_tokens']==r['num_requests'] for r in subset)):
+                    request_axes.add(key)
     finally:con.close()
     original=predictor.latency_predictor.predict_simple
-    calls=set()
+    calls=set();active_requests=[None]
+    predictor.ab_request_axis_operations=sorted(request_axes)
     def checked(operation_name,*args,**kwargs):
         try:
             import inspect
-            values=inspect.signature(original).bind(operation_name,*args,**kwargs).arguments
+            bound=inspect.signature(original).bind(operation_name,*args,**kwargs)
+            values=bound.arguments
+            if operation_name in request_axes:
+                if active_requests[0] is None:raise ValueError('Request count unavailable')
+                values['num_tokens']=active_requests[0]
             for axis,(low,high) in bounds[operation_name].items():
                 value=values.get(axis)
                 if axis=='kv_cache_size':
@@ -205,7 +213,7 @@ def strict_predictor(predictor):
                     if value is not None:value=math.ceil(value/64)*64
                 if value is None or not low<=value<=high:
                     raise ValueError(f'Outside profiled range: {operation_name} {axis}={value}, [{low},{high}]')
-            value=original(operation_name,*args,**kwargs)
+            value=original(*bound.args,**bound.kwargs)
             if not math.isfinite(value) or value<=0:raise ValueError('Nonpositive prediction')
             calls.add(operation_name)
             return value
@@ -214,6 +222,8 @@ def strict_predictor(predictor):
     original_estimate=predictor.estimate_step_latency
     def step(*args,**kwargs):
         calls.clear()
+        scheduled=args[0] if args else kwargs['sched_output']
+        active_requests[0]=sum(n>0 for n in scheduled.num_scheduled_tokens.values())
         value=original_estimate(*args,**kwargs)
         for (op,sig),_ in predictor.model_operations.items():
             expected=({f'{op}_prefill_{sig[:8]}',f'{op}_decode_{sig[:8]}'}
@@ -282,6 +292,7 @@ def simulate(c,arm):
     if any(simulated[k]!=runtime[k] for k in simulated):
         raise RuntimeError('Simulator/actual deployment or scheduler differs: '+str(simulated))
     strict_predictor(sim.latency_estimator)
+    simulated['request_axis_operations']=sim.latency_estimator.ab_request_axis_operations
     aliases={}
     def add(self,config,result,actual_arrival_time_ms):
         rid=self.llm.llm_engine.add_request(config.request_id,TokensPrompt(prompt_token_ids=config.prompt_token_ids),

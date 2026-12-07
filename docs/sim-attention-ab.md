@@ -249,3 +249,19 @@ timing arms share this corrected allocation; output and full-cache validation
 remain mandatory. CPU coverage checks allocation uniqueness, bounds, exact
 capacity and overcapacity rejection; the focused CPU suite passes 118 tests.
 GPU and end-to-end results remain subject to the running collection.
+
+### Training coverage and request-shaped operations
+
+The next audit exposed four-point logits/Sampler sweeps, below the estimator's
+five-sample minimum. The common profiling engine now admits eight requests;
+tracing admits 32; actual serving and both simulation arms still admit four.
+
+The comparison also binds request-shaped predictors (rows vary in
+`num_requests` with `num_tokens == num_requests`) to the actual scheduled
+request count. The stock simulator passes total scheduled tokens to every
+non-context predictor, which mislabels logits/Sampler inputs during prefill.
+This test-only adapter is identical in both arms and its operation keys are
+recorded in both `simulation-config-*.json` files. Non-Attention timing values,
+trained models and caches remain identical. The result compares Attention
+timers under this shared input correction; it is not an unmodified stock
+DoolySim prediction. Profile-range checks remain strict.
