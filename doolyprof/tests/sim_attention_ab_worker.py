@@ -18,6 +18,19 @@ class IncompletePrediction(BaseException):
     """Escape simulator's permissive Exception fallbacks; never score missing ops."""
 
 
+def practice_token_ids(tokenizer,prompt):
+    from collections.abc import Mapping
+    if getattr(tokenizer,'chat_template',None):
+        value=tokenizer.apply_chat_template([dict(role='user',content=prompt)],tokenize=True,
+                                           add_generation_prompt=True,return_dict=False)
+    else:value=tokenizer.encode(prompt)
+    if isinstance(value,Mapping):value=value['input_ids']
+    if hasattr(value,'tolist'):value=value.tolist()
+    if not isinstance(value,list) or not value or any(type(i) is not int or i<0 for i in value):
+        raise ValueError('Tokenizer did not return one flat integer token sequence')
+    return value
+
+
 def engine_kwargs(c):
     return dict(model=c['model'],dtype='bfloat16',tensor_parallel_size=1,seed=42,
         max_model_len=c['live_context'],max_num_seqs=c['max_num_seqs'],
@@ -101,10 +114,7 @@ def actual(c):
     tokenizer=llm.get_tokenizer()
     prompt_ids=[]
     for prompt in prompts:
-        if getattr(tokenizer,'chat_template',None):
-            ids=tokenizer.apply_chat_template([dict(role='user',content=prompt)],tokenize=True,add_generation_prompt=True)
-        else:ids=tokenizer.encode(prompt)
-        prompt_ids.append(ids)
+        prompt_ids.append(practice_token_ids(tokenizer,prompt))
     practice={}
     for batch in (1,c['max_num_seqs']):
         for limit in (32,64):
@@ -329,6 +339,7 @@ def simulate(c,arm):
                 step_estimates_ms=estimates,steps=len(estimates),output_tokens=run['output_tokens']))
     write(Path(c['out'])/('practice-predictions-'+arm+'.json'),practice_predictions)
     write(Path(c['out'])/('simulation-config-'+arm+'.json'),dict(engine_kwargs=kwargs,cpu_overhead_policy='fixed zero',
+        request_axis_operations=sim.latency_estimator.ab_request_axis_operations,
         num_blocks=sim.num_blocks,block_size=sim.block_size,max_num_seqs=sim.max_num_seqs,
         max_num_batched_tokens=sim.max_num_batched_tokens))
 

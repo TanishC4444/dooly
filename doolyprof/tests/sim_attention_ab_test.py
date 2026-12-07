@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from doolyprof.tests.sim_attention_ab_common import (SHAPES,LATENCIES,stats,write,audit_db,make_graph_db,
     assert_attention_only,assert_cache_only,workloads,summarize_requests,compare,snapshot_batch,replay_scheduler_output,compare_practice)
-from doolyprof.tests.sim_attention_ab_worker import strict_predictor,IncompletePrediction,engine_kwargs
+from doolyprof.tests.sim_attention_ab_worker import strict_predictor,IncompletePrediction,engine_kwargs,practice_token_ids
 
 
 def fixture(root):
@@ -43,6 +43,12 @@ def fixture(root):
 
 
 class SimAttentionABTest(unittest.TestCase):
+    def test_practice_tokenizer_mapping_is_not_used_as_token_ids(self):
+        tokenizer=SimpleNamespace(chat_template='chat',apply_chat_template=lambda *a,**k:{'input_ids':[1,2,3],'attention_mask':[1,1,1]})
+        self.assertEqual(practice_token_ids(tokenizer,'hello'),[1,2,3])
+        tokenizer.apply_chat_template=lambda *a,**k:['input_ids','attention_mask']
+        with self.assertRaises(ValueError):practice_token_ids(tokenizer,'hello')
+
     def test_synthetic_kv_blocks_cannot_alias_writes(self):
         import numpy as np
         from doolyprof.profiler.utils.kv_blocks import allocate_block_rows
