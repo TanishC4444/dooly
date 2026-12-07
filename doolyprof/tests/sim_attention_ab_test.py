@@ -43,6 +43,20 @@ def fixture(root):
 
 
 class SimAttentionABTest(unittest.TestCase):
+    def test_synthetic_kv_blocks_cannot_alias_writes(self):
+        import numpy as np
+        from doolyprof.profiler.utils.kv_blocks import allocate_block_rows
+        for capacity,batch,blocks in ((10922,1,140),(10922,4,257),(12,3,4)):
+            rng=np.random.default_rng(42)
+            for _ in range(30):
+                rows=allocate_block_rows(rng,capacity,batch,blocks)
+                self.assertEqual(len(rows),batch)
+                self.assertTrue(all(len(row)==blocks for row in rows))
+                flat=[b for row in rows for b in row]
+                self.assertEqual(len(set(flat)),batch*blocks)
+                self.assertTrue(all(0<=b<capacity for b in flat))
+        with self.assertRaises(ValueError):allocate_block_rows(rng,11,3,4)
+
     def test_trace_capacity_is_separate_from_serving_capacity(self):
         from doolyprof.tests.sim_attention_ab_hooks import profile_engine_overrides
         import ast
