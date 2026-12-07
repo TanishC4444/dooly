@@ -45,7 +45,14 @@ def fixture(root):
 class SimAttentionABTest(unittest.TestCase):
     def test_trace_capacity_is_separate_from_serving_capacity(self):
         from doolyprof.tests.sim_attention_ab_hooks import profile_engine_overrides
-        from doolyprof.tracer.registry import choose_trace_batch
+        import ast
+        source=Path(__file__).resolve().parents[1]/'tracer'/'registry.py'
+        tree=ast.parse(source.read_text())
+        functions=[n for n in tree.body if isinstance(n,ast.FunctionDef)
+                   and n.name in ('choose_trace_batch_size','choose_trace_batch')]
+        namespace={}
+        exec(compile(ast.Module(body=functions,type_ignores=[]),str(source),'exec'),namespace)
+        choose_trace_batch=namespace['choose_trace_batch']
         cfg=dict(kv_bytes=2*1024**3,max_num_seqs=4,trace_num_seqs=32,token_budget=512)
         registry={2,4,14,16,20,21,24,64,128,512,896,4096,4864,10922,32768,151936}
         with self.assertRaises(ValueError):choose_trace_batch(3,47,4,512,registry)
