@@ -287,3 +287,16 @@ revision is `f3228a1`. Later inference fixes normalize chat-template token IDs a
 forward the scheduler's throttle argument through the batch recorder. Direct
 validation completed all 12 practical inference repetitions and all 27 stream
 repetitions on each backend before the next full pipeline retry.
+
+### Completed production-grid backend comparisons
+
+Both backend cases in collection `20261207-203553` completed the production
+training grid, both simulation arms, database/cache invariants and actual
+practice/stream comparisons. The parent four-case collection was incomplete
+because opposite-GPU jobs were refused while a separate cross-check occupied
+those GPUs. Do not count those idle-resource refusals as correctness passes.
+See [the measured results and limitations](sim-attention-ab-results.md).
+
+The separate four-case compact-grid cross-check is collection
+`20261207-204300`; its final status must be read independently. GitHub CPU CI
+passed on Python 3.10 and 3.12 after adding the required NumPy dependency.
