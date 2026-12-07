@@ -18,8 +18,12 @@ REPO=Path(__file__).resolve().parents[2];sys.path.insert(0,str(REPO))
 from doolyprof.tests.sim_attention_ab_common import write,summarize_requests
 
 
-def run(root):
+def run(root,reuse_from=None):
     runtime=json.loads((root/'runtime.json').read_text());rows=json.loads((root/'workload.json').read_text())
+    cache=(reuse_from or root)/'cache-cpu-enabled-fast'
+    database=(reuse_from or root)/'current.db'
+    if reuse_from and (not database.is_file() or not cache.is_dir()):
+        raise RuntimeError('Saved database or trained cache missing')
     progress=root/'simulation-progress.json'
     write(progress,dict(stage='initializing CPU emulator',cpu_overhead='enabled; measured input/output; no fixed fallback'))
     from doolysim.core.dooly_sim import DoolySim
@@ -31,15 +35,17 @@ def run(root):
     # A single emulated rank runs the shared scheduler; the predictor uses TP2
     # shard/communication profiles and the actual per-rank cache block count.
     settings=dict(runtime['settings'])
-    for k in ('model','tensor_parallel_size','enforce_eager','disable_log_stats','async_scheduling'):settings.pop(k,None)
+    for k in ('model','tensor_parallel_size','enforce_eager','disable_log_stats','load_format'):settings.pop(k,None)
     settings.update(num_gpu_blocks_override=runtime['num_blocks'],block_size=runtime['block_size'])
     # CPU-only preflight does not estimate latency. Defer cache loading until
     # training, then restore the production loader before any simulation runs.
     from unittest.mock import patch
     with patch.object(SimulationPredictor,'_init_predictor',return_value=None):
         sim=DoolySim(model='Qwen/Qwen3-32B',args=settings,tensor_parallel_size=2,
-            backend='FLASHINFER',cache_dir=str(root/'cache-cpu-enabled-fast'),db_path=str(root/'current.db'),
+            backend='FLASHINFER',cache_dir=str(cache),db_path=str(database),
             cpu_overhead=float('nan'),use_actual_process_outputs=True,step_duration_ms=float('nan'))
+    if sim.vllm_config.scheduler_config.async_scheduling != runtime['async_scheduling']:
+        raise RuntimeError('Simulation scheduling differs from actual reference')
     if sim.output_processor is None:raise RuntimeError('Native output CPU accounting unavailable')
     cpu_samples=[];aliases={};finished_outputs=set()
     def add(self,config,result,arrival):
@@ -76,12 +82,15 @@ def run(root):
     write(root/'cpu-native-preflight.json',dict(passed=True,measured_calls=len(cpu_samples),fallback_used=False))
     write(progress,dict(stage='training fast regression models',trees=64,folds=3,workers=16))
     from doolysim.estimator import EstimatorConfig,SimplifiedExecutionTimeEstimator
-    config=EstimatorConfig(db_path=str(root/'current.db'),cache_dir=str(root/'cache-cpu-enabled-fast'),
+    config=EstimatorConfig(db_path=str(database),cache_dir=str(cache),
         model_name='Qwen/Qwen3-32B',backend='FLASHINFER',tp_size=2,dtype='bfloat16',kv_cache_dtype='auto',
         train_comm_models=True,prediction_max_tokens=16384,prediction_max_batch_size=32,
         prediction_max_prefill_chunk_size=8192,num_estimators=[64],max_depth=[16],
         min_samples_split=[2],k_fold_cv_splits=3,num_training_job_threads=16)
-    estimator=SimplifiedExecutionTimeEstimator(config);estimator.train_all_models()
+    estimator=SimplifiedExecutionTimeEstimator(config)
+    if reuse_from:
+        write(progress,dict(stage='loading unchanged trained models',source=str(reuse_from)))
+    else:estimator.train_all_models()
     from doolysim.core.simulation_predictor import SimulationPredictor
     predictor=SimulationPredictor(model_name='Qwen/Qwen3-32B',tensor_parallel_size=2,
         dtype=sim.vllm_config.model_config.dtype,backend='FLASHINFER',vllm_config=sim.vllm_config,
@@ -115,6 +124,7 @@ def run(root):
                 for k,v in predicted.items() if k not in ('completed','output_tokens')}
     write(root/'simulation-cpu-enabled.json',dict(training_grid='compact',cpu_accounting='native measured input/output',
         cpu_model_validated=False,all_host_costs_validated=False,fallback_used=False,
+        settings=runtime['settings'],reused_training_from=str(reuse_from) if reuse_from else None,
         comparison=comparison,cpu_samples=cpu_samples,steps=steps[0],requests=observed))
     write(progress,dict(stage='complete',passed=True,requests=100,result='simulation-cpu-enabled.json',
                         interpretation='Baseline diagnostic; enabling CPU accounting does not prove complete host/overlap accuracy'))
@@ -122,10 +132,11 @@ def run(root):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--status',action='store_true')
+    p.add_argument('--reuse-from',type=Path)
     a=p.parse_args()
     if a.status:
         f=a.out/'simulation-progress.json';print(f.read_text() if f.exists() else 'Not started');return
-    try:run(a.out)
+    try:run(a.out,a.reuse_from)
     except BaseException:
         import traceback
         write(a.out/'simulation-progress.json',dict(stage='failed',error=traceback.format_exc(),passed=False));raise

@@ -19,12 +19,19 @@ from doolyprof.tests.sim_host_policy import fit_cpu_policy,validate_cpu_policy
 
 
 def settings(root):
-    return dict(model='Qwen/Qwen3-32B',dtype='bfloat16',tensor_parallel_size=2,
+    result = dict(model='Qwen/Qwen3-32B',dtype='bfloat16',tensor_parallel_size=2,
         max_model_len=16384,max_num_seqs=256,max_num_batched_tokens=8192,
         enable_chunked_prefill=True,enable_prefix_caching=False,kv_cache_dtype='auto',
         kv_cache_memory_bytes=32*1024**3,gpu_memory_utilization=.9,
         attention_backend='FLASHINFER',enforce_eager=False,async_scheduling=True,seed=42,
         disable_log_stats=True)
+    overrides=root/'experiment-overrides.json'
+    if overrides.exists():
+        changes=json.loads(overrides.read_text())
+        if changes != dict(load_format='dummy',async_scheduling=False):
+            raise ValueError('Only the two released-benchmark settings may be overridden')
+        result.update(changes)
+    return result
 
 
 def workload(root):
@@ -155,7 +162,7 @@ def main():
     p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     if a.stage=='status':
         import subprocess
-        for name in ('dooly-paper-profile','dooly-paper-actual'):
+        for name in ('dooly-paper-profile','dooly-paper-actual','dooly-paper-rerun'):
             running=subprocess.run(['tmux','has-session','-t',name],capture_output=True).returncode==0
             print(name+':', 'running / queued' if running else 'finished; check logs')
         pairs=a.out/'profile/attention-pairs.jsonl'
@@ -165,10 +172,11 @@ def main():
             if f.exists():
                 value=json.loads(f.read_text());print(name,('passed='+str(value['passed'])) if name.startswith('cpu') else str(len(value))+' reference repeats complete')
             else:print(name,'pending')
-        progress=a.out/'reference-progress.json'
-        if progress.exists():
-            try:print('Progress:',json.loads(progress.read_text()))
-            except json.JSONDecodeError:print('Progress: updating')
+        for name in ('queue-progress.json','reference-progress.json','simulation-progress.json'):
+            progress=a.out/name
+            if progress.exists():
+                try:print(name+':',json.loads(progress.read_text()))
+                except json.JSONDecodeError:print(name+': updating')
         print('This collects the baseline; prediction accuracy and Attention selection are not yet validated.')
         return
     if a.stage=='workload':workload(a.out)

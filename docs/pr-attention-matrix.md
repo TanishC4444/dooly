@@ -242,3 +242,15 @@ was empty. These results establish no busy-versus-graph winner. The replay-plan
 and backend-isolation changes here have CPU regression coverage; GPU replay
 correctness and timing collection still need a new mew run. Production timer
 implementations and defaults are not changed by these harness fixes.
+
+### Controlled released-settings rerun
+
+`sim_paper_rerun.py --source PREVIOUS_ROOT --out NEW_EMPTY_ROOT` reuses the exact
+saved workload, operation database, and trained compact models. Only the actual
+reference's `load_format="dummy"` and `async_scheduling=False` settings change;
+the simulator also explicitly adopts the reference's scheduling setting. Native
+measured CPU input/output accounting remains enabled. Three new actual vLLM
+repetitions precede prediction. The runner waits for both GPUs to have no compute
+processes for 30 seconds and records queue, reference, and simulation progress.
+Use `--out NEW_ROOT --status` to monitor. This checks released benchmark settings;
+it does not establish an exact reproduction of the paper's unpublished trace.
