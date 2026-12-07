@@ -39,6 +39,30 @@ def attention_cells(models,backends,dtypes,processes):
     return itertools.product(models,backends,dtypes,range(processes))
 
 
+def prior_pr_checks(root,processes):
+    """Explicit reuse of prior passing regression evidence, never failed panels."""
+    root=Path(root).resolve()
+    previous=json.loads((root/'report.json').read_text())
+    plan=json.loads((root/'plan.json').read_text())
+    if plan['arguments']['processes']!=processes:
+        raise ValueError('Prior broad process count differs from the requested matrix')
+    result={}
+    for label in ('pr-native','pr-theta','pr-broad'):
+        task=previous['tasks'][label]
+        folder=Path(task['output']).resolve()
+        if root not in folder.parents or not task['passed']:
+            raise ValueError('Cannot reuse unsuccessful or external prior evidence: '+label)
+        report=json.loads((folder/'report.json').read_text())
+        if not any(report.get(k) is True for k in ('passed','pass')):
+            raise ValueError('Prior evidence lacks an acceptance pass: '+label)
+        if not report.get('checks') or not all(c.get('passed',c.get('pass',False)) for c in report['checks']):
+            raise ValueError('Prior checks are missing or failed: '+label)
+        if label=='pr-broad' and report['checks'][0].get('actual')!=336*processes:
+            raise ValueError('Prior broad GPU case count differs')
+        result[label]=dict(task,reused_prior_evidence=True,prior_source_digest=previous['source_digest'])
+    return result
+
+
 def run_gpu_queue(jobs,gpus,run,cancel):
     """One serial queue per physical GPU; independent GPU queues run together.
 
@@ -98,6 +122,8 @@ def main():
     devices.add_argument('--gpus',type=int,nargs='+',help='One isolated benchmark queue per physical GPU')
     p.add_argument('--out',type=Path)
     p.add_argument('--resume',type=Path)
+    p.add_argument('--reuse-pr-results',type=Path,
+                   help='Explicitly retain prior passing native/theta/broad evidence; rerun CPU and failed panels')
     p.add_argument('--processes',type=int,default=3)
     p.add_argument('--blocks',type=int,default=3)
     p.add_argument('--models',nargs='+',default=['Qwen/Qwen2.5-0.5B-Instruct','Qwen/Qwen2.5-7B-Instruct'])
@@ -113,7 +139,7 @@ def main():
         p.error('GPU IDs must be distinct nonnegative integers')
     a.gpu=gpus[0]
     a.gpus=gpus
-    if a.processes<2 or a.blocks<1 or a.resume and a.out:
+    if a.processes<2 or a.blocks<1 or a.resume and (a.out or a.reuse_pr_results):
         p.error('At least two processes and positive blocks required; --resume and --out are exclusive')
     from doolyprof.tests.diagnostic_matrix import require_idle,run_child,gpu_snapshot
     root=(a.resume or a.out or Path.home()/('dooly-pr-attention-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S'))).resolve()
@@ -136,6 +162,8 @@ def main():
             attention_timing_blocks=len(a.models)*len(a.backends)*len(a.dtypes)*a.processes*8*2*2*a.blocks*3,
             default_quant_scope='One original GPTQ model. Add original AWQ/FP8 job IDs with --quant-jobs.',
             no_production_timer_or_cache_changes=True))
+        if a.reuse_pr_results:
+            tasks.update(prior_pr_checks(a.reuse_pr_results,a.processes))
     env=dict(os.environ,DOOLY_EXECUTION_FINGERPRINT='1',VLLM_ENABLE_V1_MULTIPROCESSING='0')
     env.pop('PYTHONPATH',None)
     lock=threading.RLock()
@@ -201,12 +229,25 @@ def main():
                 '--runner',a.runner,'--job',jid,'--builder','installed','--gpu',a.gpu,'--out','{OUT}']))
         run_gpu_queue(jobs,gpus,run,cancel)
     if a.phase in ('attention','all'):
+        # Check runtime adaptation and all stateful workloads before spending
+        # 48 engine startups on repeated copies of the same harness failure.
+        canaries=[]
+        for i,backend in enumerate(a.backends):
+            canaries.append(('canary-'+str(i),[py,TESTS/'attention_accuracy_probe.py',
+                '--model',a.models[0],'--backend',backend,'--dtype',a.dtypes[0],
+                '--process',i,'--gpu',a.gpu,'--canary','--out','{OUT}'],gpus[i%len(gpus)]))
+        run_gpu_queue(canaries,gpus,run,cancel)
+        ready=all(tasks[label]['passed'] for label,_,_ in canaries)
         jobs=[]
         for i,(model,backend,dtype,process) in enumerate(attention_cells(a.models,a.backends,a.dtypes,a.processes)):
-            jobs.append(('attention-'+str(i),[py,TESTS/'attention_accuracy_probe.py','--model',model,'--backend',backend,
-                '--dtype',dtype,'--process',process,'--blocks',a.blocks,'--gpu',a.gpu,'--out','{OUT}'],
-                gpus[process%len(gpus)]))
-        run_gpu_queue(jobs,gpus,run,cancel)
+            label='attention-'+str(i)
+            if ready:
+                jobs.append((label,[py,TESTS/'attention_accuracy_probe.py','--model',model,'--backend',backend,
+                    '--dtype',dtype,'--process',process,'--blocks',a.blocks,'--gpu',a.gpu,'--out','{OUT}'],
+                    gpus[process%len(gpus)]))
+            else:
+                tasks[label]=dict(passed=False,status='blocked',error='Attention correctness canary failed; no timing attempted')
+        if ready:run_gpu_queue(jobs,gpus,run,cancel)
     rows=[]
     for folder in root.glob('attention-*'):
         file=folder/'timings.jsonl'
@@ -228,6 +269,7 @@ def main():
         installed_workflow_preservation_passed=workflow_passed if workflow_tasks else None,
         attention_correctness_and_collection_passed=attn_passed if attention_tasks else None,tasks=tasks,
         production_timer_approved=False,
+        reused_prior_pr_evidence=[k for k,v in tasks.items() if v.get('reused_prior_evidence')],
         interpretation='Accuracy is relative to the named eager-window or graph-window reference. '
             'Do not select a timer solely because it returns a smaller number. '
             'These layer references do not establish full-model serving accuracy.'))

@@ -4,9 +4,10 @@ from pathlib import Path
 import sys
 import tempfile
 import threading
-from doolyprof.tests.pr_attention_matrix import attention_cells,summarize,run_gpu_queue
+import json
+from doolyprof.tests.pr_attention_matrix import attention_cells,summarize,run_gpu_queue,prior_pr_checks
 from doolyprof.tests.quantized_variant_check import preservation
-from doolyprof.tests.attention_accuracy_probe import relative_error
+from doolyprof.tests.attention_accuracy_probe import relative_error,forward_options
 
 
 class PRAttentionMatrixTest(unittest.TestCase):
@@ -82,6 +83,61 @@ class PRAttentionMatrixTest(unittest.TestCase):
         result=summarize([dict(row,physical_gpu=0),dict(row,physical_gpu=1)])
         self.assertEqual(len(result),2)
         self.assertEqual({r['physical_gpu'] for r in result},{0,1})
+
+    def test_forward_context_keeps_slots_without_obsolete_virtual_engine(self):
+        def new_api(metadata,config,num_tokens=None,slot_mapping=None):pass
+        slots={'layer':object()}
+        result=forward_options(new_api,128,slots)
+        self.assertEqual(set(result),{'num_tokens','slot_mapping'})
+        self.assertIs(result['slot_mapping'],slots)
+        def old_api(metadata,config,virtual_engine=0,num_tokens=None,slot_mapping=None):pass
+        self.assertEqual(forward_options(old_api,1,slots)['virtual_engine'],0)
+        def unsafe_api(metadata,config,num_tokens=None):pass
+        with self.assertRaises(RuntimeError):forward_options(unsafe_api,1,slots)
+
+    def test_pack_does_not_expand_checkpoint_links(self):
+        import zipfile
+        from doolyprof.tests.pack_diagnostics import pack
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);evidence=root/'evidence';evidence.mkdir()
+            weights=root/'weights.safetensors';weights.write_bytes(b'payload')
+            (evidence/'model.safetensors').symlink_to(weights)
+            (evidence/'report.json').write_text('{"passed":true}')
+            archive=pack(evidence,root/'evidence.zip')
+            with zipfile.ZipFile(archive) as z:
+                self.assertNotIn('model.safetensors',z.namelist())
+                self.assertIn('report.json',z.namelist())
+                self.assertEqual(len(json.loads(z.read('excluded-weight-references.json'))),1)
+
+    def test_adoption_changes_only_recognized_native_branch(self):
+        from doolyprof.tests.adopt_variant_builder import replacement
+        source=("def native(spec,folder,meta):\n"
+                "    path=meta['path']\n"
+                "    if spec.get('config_variant','original')!='original':\n"
+                "        from config_variants import transform\n"
+                "        local=folder/'variant-model'\n"
+                "        path=str(local)\n"
+                "    print('unchanged tail')\n")
+        updated=replacement(source,Path('/tmp/model_variants.py'))
+        self.assertIn('_dooly_preserved_variant_builder',updated)
+        self.assertTrue(updated.endswith("    print('unchanged tail')\n"))
+        with self.assertRaises(ValueError):replacement(updated,Path('/tmp/model_variants.py'))
+        with self.assertRaises(ValueError):replacement('def native():\n    pass\n',Path('/tmp/model_variants.py'))
+
+    def test_prior_evidence_cannot_import_failed_or_incomplete_checks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            tasks={}
+            for name in ('pr-native','pr-theta','pr-broad'):
+                folder=root/name;folder.mkdir()
+                checks=[dict(passed=True,actual=2016)]
+                (folder/'report.json').write_text(json.dumps(dict(passed=True,checks=checks)))
+                tasks[name]=dict(passed=True,output=str(folder),status='passed')
+            (root/'plan.json').write_text(json.dumps(dict(arguments=dict(processes=6))))
+            (root/'report.json').write_text(json.dumps(dict(tasks=tasks,source_digest='prior')))
+            self.assertEqual(len(prior_pr_checks(root,6)),3)
+            (root/'pr-native/report.json').write_text('{"passed":true,"checks":[]}')
+            with self.assertRaises(ValueError):prior_pr_checks(root,6)
 
 
 if __name__=='__main__':unittest.main()

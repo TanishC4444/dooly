@@ -223,9 +223,11 @@ python doolyprof/tests/model_variants.py --source /path/to/original-model \
   --out /path/to/new-variant --variant theta_x2
 ```
 
-These config-only copies omit weights and require `load_format='dummy'`.
-They are not deployable model checkpoints. `dooly_variant.json` records the
-source, destination and exact edited paths. The original files remain unchanged.
+These diagnostic copies require `load_format='dummy'`. They now reference
+existing source safetensors files with symlinks so AutoGPTQ can discover quantized
+layer metadata; payloads are not copied. `dooly_variant.json` records the
+source, destination, edited paths and file references. Source files remain
+unchanged. Package evidence with `pack_diagnostics.py` to omit weight references.
 
 The `quant` panel now tests fresh variants alongside historical variants. Within
 each vLLM environment it requires the actual loaded QKV quantization method,

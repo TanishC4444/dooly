@@ -109,6 +109,13 @@ this is not a claim that every production metadata-construction path is correct.
 Shapes are separately captured rather than replayed through a graph for a
 different shape. Inputs have explicit contiguous layout in this panel.
 
+Two correctness-only canaries (one per selected backend, using the first model
+and dtype) run before the large Attention sweep. Both must pass the eight
+workloads and state changes. If either fails, the remaining timing tasks are
+marked blocked rather than repeating the same harness failure 48 times. The
+forward-context adapter retains token and slot-mapping inputs and supplies the
+legacy virtual_engine argument only when the installed API accepts it.
+
 ## Correctness gate before graph timing is eligible
 
 For every workload, retain captured output tensors and replay after:
@@ -151,3 +158,53 @@ scheduler/serving prediction validation remains a separate gate.
 `report.json` reports PR acceptance, installed-workflow preservation, and
 Attention correctness/collection separately. It never automatically approves a production timer switch or mixes
 timings into an existing measurement database.
+
+## Safetensors metadata and targeted revalidation
+
+The first collection exposed a second variant issue: config fields and JSON
+sidecars could all match while the loaded QKV layer still became unquantized.
+In vLLM 0.31 AutoGPTQ, when modules_in_block_to_quantize is empty, the loader
+infers quantized layers from safetensors tensor-header dtypes. Config-only
+copies remove that evidence. See upstream
+[AutoGPTQConfig.maybe_update_config](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/model_executor/layers/quantization/auto_gptq.py)
+and [local safetensors metadata discovery](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/transformers_utils/config.py).
+
+The builder now links existing source safetensors files, without copying their
+payloads, and records those references in dooly_variant.json. It changes only
+the requested config field. Dummy-weight probes still require the actual loaded
+method, parameter schema and execution to match; links alone do not count as a
+GPU preservation pass. Source files remain unchanged.
+
+To adopt the same builder in the external worker, this guarded installer updates
+only native()'s recognized config_variant branch and saves a backup:
+
+```bash
+"$DOOLY_PY" doolyprof/tests/adopt_variant_builder.py \
+  --runner /mnt/nfs/tchauhan/Dooly_V3_Staged --apply
+```
+
+Omit --apply to inspect its diff. Unrecognized or already-adopted code is
+rejected rather than silently rewritten. Existing variants and campaign data
+are never repaired in place.
+
+For the collected run with passing native/theta/broad checks, explicitly retain
+that earlier evidence while rerunning current CPU checks, new variants and
+Attention:
+
+```bash
+"$DOOLY_PY" doolyprof/tests/pr_attention_matrix.py --gpus 0 1 --processes 6 \
+  --reuse-pr-results "$HOME/dooly-pr-attention-20261207-035707"
+```
+
+Only successful native/theta/broad reports with passing checks are imported;
+failed quantization and Attention results are not reused. The imported task
+records retain their original paths and source digest, and the final report
+lists reused_prior_pr_evidence. This is explicit reuse of previously reviewed
+regression evidence, not a claim that those tests ran under the new harness.
+
+Package the resulting directory with the provided helper so checkpoint links
+do not expand into GBs of weight data:
+
+```bash
+"$DOOLY_PY" doolyprof/tests/pack_diagnostics.py /path/to/new-result-directory
+```

@@ -14,6 +14,24 @@ spec.loader.exec_module(variants)
 
 
 class ModelVariantsTest(unittest.TestCase):
+    def test_safetensors_header_preserves_quantized_layer_discovery(self):
+        import struct
+        with tempfile.TemporaryDirectory() as temp:
+            source=Path(temp)/'source';source.mkdir()
+            config=dict(rope_theta=10000,quantization_config=dict(quant_method='gptq',modules_in_block_to_quantize=None))
+            (source/'config.json').write_text(json.dumps(config))
+            header=json.dumps({'model.layers.0.self_attn.q_proj.qweight':
+                dict(dtype='I32',shape=[8,8],data_offsets=[0,256])}).encode()
+            header+=b' '*((-len(header))%8)
+            (source/'model.safetensors').write_bytes(struct.pack('<Q',len(header))+header+bytes(256))
+            out=Path(temp)/'variant'
+            manifest=variants.build_variant(source,out,'theta_x2')
+            with (out/'model.safetensors').open('rb') as file:
+                size=struct.unpack('<Q',file.read(8))[0]
+                actual=json.loads(file.read(size))
+            self.assertEqual(actual['model.layers.0.self_attn.q_proj.qweight']['dtype'],'I32')
+            self.assertEqual(len(manifest['safetensors_references']),1)
+
     def test_only_requested_field_changes_and_sidecars_survive(self):
         for variant, field in [('theta_x2', 'rope_theta'), ('table_x2', 'max_position_embeddings')]:
             with self.subTest(variant=variant), tempfile.TemporaryDirectory() as tmp:
@@ -35,7 +53,9 @@ class ModelVariantsTest(unittest.TestCase):
                 self.assertEqual(json.loads((source / 'config.json').read_text()), config)
                 for name in ('quantize_config.json', 'quant_config.json', 'tokenizer_config.json'):
                     self.assertEqual((out / name).read_bytes(), sidecar)
-                self.assertFalse((out / 'model.safetensors').exists())
+                self.assertTrue((out / 'model.safetensors').is_symlink())
+                self.assertEqual((out/'model.safetensors').resolve(),(source/'model.safetensors').resolve())
+                self.assertEqual((out/'model.safetensors').read_bytes(),b'weights')
                 self.assertEqual(manifest['changes'], [dict(path=[field], before=config[field], after=expected[field])])
                 with self.assertRaises(FileExistsError):
                     variants.build_variant(source, out, variant)

@@ -31,6 +31,17 @@ def relative_error(measured, reference):
     return abs(measured/reference-1)
 
 
+def forward_options(context_function,num_tokens,slot_mapping):
+    """Adapt only the obsolete optional keyword; retain required state inputs."""
+    params=inspect.signature(context_function).parameters
+    variadic=any(p.kind==inspect.Parameter.VAR_KEYWORD for p in params.values())
+    if not variadic and not {'num_tokens','slot_mapping'} <= params.keys():
+        raise RuntimeError('Unsupported forward context: required token/slot inputs unavailable')
+    result=dict(num_tokens=num_tokens,slot_mapping=slot_mapping)
+    if 'virtual_engine' in params:result['virtual_engine']=0
+    return result
+
+
 def tensors(value):
     import torch
     if isinstance(value, torch.Tensor):
@@ -56,6 +67,7 @@ def collect(a):
     from doolyprof.profiler.vllm_layer_profiler import VLLMLayerProfiler
     from doolyprof.profiler.utils.generate_batch import AttentionBatchConfig
     from doolyprof.profiler.execution import from_chrome_trace
+    forward_options(set_forward_context,1,{})  # Check API before allocating a model.
     torch.manual_seed(4200+a.process)
     engine = LLM(model=a.model, dtype=a.dtype, load_format='dummy', skip_tokenizer_init=True,
         trust_remote_code=False, enforce_eager=True, tensor_parallel_size=1, seed=42,
@@ -125,10 +137,11 @@ def collect(a):
             q = torch.randn(batch*chunk, layer.num_heads*layer.head_size, device='cuda', dtype=getattr(torch,a.dtype))
             k = torch.randn(batch*chunk, layer.num_kv_heads*layer.head_size, device='cuda', dtype=q.dtype)
             v = torch.randn_like(k)
+            context_options=forward_options(set_forward_context,batch*chunk,{name:common.slot_mapping})
             def call(meta=captured_meta):
                 with set_current_vllm_config(helper.vllm_config):
-                    with set_forward_context({name:meta}, helper.vllm_config, virtual_engine=0,
-                            num_tokens=batch*chunk, slot_mapping={name:common.slot_mapping}):
+                    with set_forward_context({name:meta}, helper.vllm_config,
+                            **context_options):
                         return layer(q,k,v)
             for t in cache:
                 t.normal_(0,.1)
@@ -178,6 +191,9 @@ def collect(a):
                 eligible = False
                 failures.append(dict(workload=wi, kind='graph_correctness', error=traceback.format_exc()))
             del graph
+            if a.canary:
+                write(a.out/'report.json',dict(completed=False,correctness_checks=checks,failures=failures))
+                continue
             mapping(0)
             # Fresh metadata per shape, then held fixed across all timing methods.
             active_meta = metadata()
@@ -279,6 +295,7 @@ def main():
     p.add_argument('--process',type=int,default=0)
     p.add_argument('--blocks',type=int,default=3)
     p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--canary',action='store_true',help='Only stateful replay correctness, before the timing sweep')
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=False)
     try:

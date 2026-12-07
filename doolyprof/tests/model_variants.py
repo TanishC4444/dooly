@@ -1,7 +1,8 @@
 """Config-only dummy-weight variants built from the source's complete config.
 
 Never use a campaign's summarized model metadata as a replacement config.
-These copies omit weights and must only be loaded with load_format='dummy'.
+Weight payloads are not copied. Safetensors links preserve loader metadata;
+these diagnostic variants must only be loaded with load_format='dummy'.
 """
 import argparse
 import copy
@@ -47,9 +48,19 @@ def build_variant(source, destination, variant):
     # Preserve every non-weight sidecar, including standalone quantization JSON.
     shutil.copytree(source, destination, symlinks=False, ignore=shutil.ignore_patterns(
         '*.safetensors', '*.bin', '*.pt', '*.pth', '*.onnx', '*.gguf'))
+    # AutoGPTQ 0.31 derives quantized layer names from safetensors headers when
+    # modules_in_block_to_quantize is absent. Config JSON alone is insufficient.
+    # Reference the original files; never fabricate tensor headers or copy GBs.
+    references=[]
+    for weights in sorted(source.glob('*.safetensors')):
+        if not weights.is_file():
+            raise ValueError('Missing source safetensors file: '+str(weights))
+        target=weights.resolve()
+        (destination/weights.name).symlink_to(target)
+        references.append(dict(name=weights.name,target=str(target)))
     (destination / 'config.json').write_text(json.dumps(config, indent=2) + '\n')
     manifest = dict(source=str(source), destination=str(destination), variant=variant,
-                    changes=changes, load_format='dummy')
+                    changes=changes, load_format='dummy',safetensors_references=references)
     (destination / 'dooly_variant.json').write_text(json.dumps(manifest, indent=2) + '\n')
     return manifest
 
