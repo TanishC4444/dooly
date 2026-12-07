@@ -138,13 +138,13 @@ def require_idle(gpu):
     raise RuntimeError('Timing matrix needs an idle GPU; no jobs were stopped. Snapshot: '+raw)
 
 
-def run_child(command, env, folder, cwd):
+def run_child(command, env, folder, cwd, timeout_seconds=1800):
     write(folder/'command.json',command)
     with (folder/'process.log').open('w',buffering=1) as log:
         process = subprocess.Popen(command,env=env,cwd=str(cwd),stdout=log,stderr=subprocess.STDOUT,
                                    start_new_session=True)
         try:
-            code=process.wait(timeout=1800)
+            code=process.wait(timeout=timeout_seconds)
         except (subprocess.TimeoutExpired,KeyboardInterrupt):
             # Own process group only, including spawned profiler children.
             os.killpg(process.pid,signal.SIGTERM)

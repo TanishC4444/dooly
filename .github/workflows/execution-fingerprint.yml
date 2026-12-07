@@ -28,4 +28,5 @@ jobs:
           doolyprof/tests/rope_timing_reuse_test.py
           doolyprof/tests/theta_final_check_test.py
           doolyprof/tests/theta_reuse_test.py
-          doolyprof/tests/diagnostic_matrix_test.py -q
+          doolyprof/tests/diagnostic_matrix_test.py
+          doolyprof/tests/timing_release_matrix_test.py -q
