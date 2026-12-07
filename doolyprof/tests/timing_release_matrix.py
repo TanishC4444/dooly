@@ -36,6 +36,37 @@ def validate_samples(samples):
         raise AssertionError('Empty, nonfinite or nonpositive timer samples')
 
 
+def validate_completed(root, label, processes, blocks, samples):
+    """Resume only independently validated successful artifacts, never a log line."""
+    outputs = {'historical-and-vllm': 'diagnostic', 'broad-fingerprint': 'broad',
+               'theta-native': 'theta'}
+    folder = root / outputs.get(label, label)
+    report = json.loads((folder/'report.json').read_text())
+    if not any(report.get(key) is True for key in ('passed', 'pass', 'completed')):
+        raise ValueError('Completed panel lacks a successful report: '+label)
+    if label.startswith('raw-'):
+        process = int(label.split('-')[1])
+        if not 0 <= process < processes:
+            raise ValueError('Resume process count differs from saved run')
+        expected = {tuple(case)+(method, block) for case in cells()
+                    for method in METHODS for block in range(blocks)}
+        seen = set()
+        for line in (folder/'timings.jsonl').read_text().splitlines():
+            row = json.loads(line)
+            key = tuple(row[k] for k in ('op','dtype','tokens','layout','variant','method','block'))
+            if key not in expected or key in seen or row['process'] != process:
+                raise ValueError('Duplicate or unexpected saved raw condition: '+label)
+            validate_samples(row['samples_ms'])
+            count = samples//10 if row['method']=='graph' else samples
+            if len(row['samples_ms']) != count or row.get('replay_value_checks') != 3:
+                raise ValueError('Saved sample/replay budget differs: '+label)
+            seen.add(key)
+        if seen != expected:
+            raise ValueError('Incomplete saved raw panel: '+label)
+        if report.get('conditions') != sum(1 for _ in cells()) or report.get('blocks') != len(expected):
+            raise ValueError('Saved raw report disagrees with actual rows: '+label)
+
+
 def raw_worker(a):
     import inspect
     import torch
@@ -156,6 +187,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--gpu', type=int, default=0)
     p.add_argument('--out', type=Path)
+    p.add_argument('--resume', type=Path, help='Existing run; validate and skip completed panels')
     p.add_argument('--processes', type=int, default=3)
     p.add_argument('--blocks', type=int, default=3)
     p.add_argument('--samples', type=int, default=100)
@@ -163,6 +195,8 @@ def main():
     p.add_argument('--native-after', action='store_true')
     p.add_argument('--trace', type=Path)
     a = p.parse_args()
+    if a.resume and (a.out or a.worker is not None or a.native_after):
+        p.error('--resume cannot be combined with --out or worker modes')
     if min(a.processes, a.blocks, a.samples) < 1 or a.samples % 10:
         p.error('Positive dimensions required; samples must be a multiple of 10')
     os.environ.update(CUDA_VISIBLE_DEVICES=str(a.gpu), DOOLY_EXECUTION_FINGERPRINT='1')
@@ -174,18 +208,31 @@ def main():
         native_after(a)
         return
     from doolyprof.tests.diagnostic_matrix import require_idle, run_child, gpu_snapshot
-    root = (a.out or Path.home()/('dooly-release-matrix-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S'))).resolve()
-    root.mkdir(parents=True, exist_ok=False)
+    root = (a.resume or a.out or Path.home()/('dooly-release-matrix-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S'))).resolve()
+    if not a.resume:
+        root.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
     env.pop('PYTHONPATH', None)
     completed, failures = [], []
-    write(root/'plan.json', dict(raw_conditions_per_process=sum(1 for _ in cells()),
+    if a.resume:
+        previous = json.loads((root/'report.json').read_text())
+        completed = list(previous['completed'])
+        for label in completed:
+            validate_completed(root, label, a.processes, a.blocks, a.samples)
+        write(root/('prior-report-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-%f')+'.json'), previous)
+    else:
+        write(root/'plan.json', dict(raw_conditions_per_process=sum(1 for _ in cells()),
         raw_timing_blocks=sum(1 for _ in cells())*4*a.blocks*a.processes,
         fingerprint_enabled_in_both=True, candidate='TEST ONLY graph preferred; fallback rejected',
         policy_storage='Separate private DBs. No production policy-key migration implemented.',
-        warning='Collection success is not approval to switch production timers.'))
+            warning='Collection success is not approval to switch production timers.'))
     def run(label, command):
+        if label in completed:
+            print('Reusing validated completed panel', label, flush=True)
+            return True
         folder = root/('logs-'+label)
+        if folder.exists():
+            folder = root/('logs-'+label+'-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-%f'))
         folder.mkdir()
         print('Running', label, flush=True)
         try:

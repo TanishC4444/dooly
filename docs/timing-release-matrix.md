@@ -26,6 +26,20 @@ It runs sequentially on one GPU; it does not stop other jobs. Each panel's log
 and exact command are retained, including failures. A panel failure does not
 erase preceding results. Collection can take hours; no ETA is assumed.
 
+To continue a run whose later panels were blocked before launch, use an idle
+GPU and the original dimensions (defaults for the command above):
+
+```bash
+"$DOOLY_PY" doolyprof/tests/timing_release_matrix.py --gpu 1 \
+  --resume "$HOME/dooly-release-matrix-20261207-015916"
+```
+
+Resume verifies completed raw condition coverage, duplicate keys, sample counts,
+replay checks and successful reports before skipping them. The prior report and
+attempt logs are preserved. Partially created failed output directories are not
+overwritten; inspect those failures separately. A GPU change is retained in each
+attempt's GPU snapshot; compare measurements only within the appropriate device.
+
 ## Coverage
 
 | Panel | Scope | Evidence |
