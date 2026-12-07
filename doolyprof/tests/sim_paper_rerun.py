@@ -32,13 +32,19 @@ def prepare(source,root):
         interpretation='Released-code settings check; exact published workload unavailable'))
 
 
-def run(source,root):
+def run(source,root,override_busy_gpus=False):
     prepare(source,root)
     progress=root/'queue-progress.json'
+    if override_busy_gpus:
+        snapshot=subprocess.run(['nvidia-smi','--query-compute-apps=gpu_uuid,pid','--format=csv,noheader'],check=True,text=True,capture_output=True).stdout.strip()
+        manifest=json.loads((root/'experiment.json').read_text())
+        manifest.update(idle_check_overridden=True,foreign_gpu_processes_at_start=snapshot.splitlines(),
+                        timing_contention_possible=True)
+        write(root/'experiment.json',manifest)
     # Any foreign CUDA process can resume mid-measurement, even when currently idle.
     # Require both physical GPUs to have no compute processes before TP2 timing.
     clear_since=None
-    while True:
+    while not override_busy_gpus:
         state=subprocess.run(['nvidia-smi','--query-compute-apps=gpu_uuid,pid','--format=csv,noheader'],
                              check=True,text=True,capture_output=True).stdout.strip()
         if state:clear_since=None
@@ -65,7 +71,9 @@ def run(source,root):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source',type=Path);p.add_argument('--out',required=True,type=Path)
-    p.add_argument('--status',action='store_true');a=p.parse_args()
+    p.add_argument('--status',action='store_true')
+    p.add_argument('--override-busy-gpus',action='store_true',help='Start immediately and record possible GPU contention')
+    a=p.parse_args()
     if a.status:
         print('Results:',a.out)
         for name in ('queue-progress.json','reference-progress.json','simulation-progress.json'):
@@ -82,7 +90,7 @@ def main():
         return
     if a.source is None:p.error('--source is required to run')
     a.out.mkdir(parents=True,exist_ok=True)
-    try:run(a.source,a.out)
+    try:run(a.source,a.out,a.override_busy_gpus)
     except BaseException:
         import traceback
         write(a.out/'queue-progress.json',dict(stage='failed',error=traceback.format_exc()));raise
