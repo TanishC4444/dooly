@@ -168,3 +168,19 @@ and writes a consistently named ZIP:
 It does not restart tests. An incomplete report is identified in the output;
 packing it does not convert it into a completed collection. An absent input
 directory is rejected instead of creating an empty evidence archive.
+
+## Corrected GPU collection: 20261207-090932
+
+The supplied `dooly-moe-latest.zip` reports all 29 tasks passing, 13,824 timing
+blocks collected and 1,792 replay checks passing with zero output difference.
+All 672 applicable stale-output negative controls were rejected as required.
+Both native and forced routing passed the same-graph expert-ID and routing-weight
+changes across the default model/precision/token matrix.
+
+Median absolute relative error against the separate 100-call graph reference
+was 0.99% (native) and 0.95% (forced) for graph batches of 10; batches of 1 were
+4.07% and 3.79%. Batches of 100 agreed to about 0.08%, a consistency check at the
+reference batch size rather than independent hardware ground truth. These
+results validate the tested single-GPU routing replay scope, not EP dispatch or
+whole-model prediction accuracy. The latter has a separate
+[Attention-only simulator comparison](sim-attention-ab.md).

@@ -8,7 +8,7 @@ import zipfile
 WEIGHTS={'.safetensors','.bin','.pt','.pth','.onnx','.gguf'}
 
 
-def pack(root,destination):
+def pack(root,destination,omit_pickles=False):
     root,destination=Path(root).resolve(),Path(destination).resolve()
     if not root.is_dir():
         raise ValueError('Results directory does not exist: '+str(root))
@@ -22,6 +22,8 @@ def pack(root,destination):
                 references.append(dict(path=relative,target=str(path.resolve()),kind='symlink'))
             elif path.is_file() and path.suffix in WEIGHTS:
                 references.append(dict(path=relative,kind='weight-payload-omitted'))
+            elif path.is_file() and omit_pickles and path.suffix=='.pkl':
+                references.append(dict(path=relative,kind='model-pickle-omitted'))
             elif path.is_file():archive.write(path,relative)
         archive.writestr('excluded-weight-references.json',json.dumps(references,indent=2))
     return destination
@@ -44,6 +46,7 @@ def main():
     p.add_argument('root',type=Path,nargs='?')
     p.add_argument('--latest-prefix',help='Find latest timestamped results with this prefix in your home directory')
     p.add_argument('--out',type=Path)
+    p.add_argument('--omit-pickles',action='store_true',help='Exclude trained-model/IPC pickles; retain CSV predictions and databases')
     a=p.parse_args()
     if (a.root is None)==(a.latest_prefix is None):p.error('Choose a results path or --latest-prefix')
     try:
@@ -52,7 +55,7 @@ def main():
         if (root/'report.json').is_file():
             report=json.loads((root/'report.json').read_text())
             print('Collection complete:',report.get('collection_complete','not recorded'),flush=True)
-        print(pack(root,a.out or root.with_suffix('.zip')))
+        print(pack(root,a.out or root.with_suffix('.zip'),omit_pickles=a.omit_pickles))
     except (ValueError,OSError) as error:p.error(str(error))
 
 
