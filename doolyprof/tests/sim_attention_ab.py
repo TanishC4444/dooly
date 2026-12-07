@@ -167,7 +167,7 @@ def main():
         root.mkdir(parents=True,exist_ok=False)
         write(root/'plan.json',dict(arguments=params,source_digest=source,
             common_settings=dict(dtype='bfloat16',tp=1,max_num_seqs=4,token_budget=512,profile_context=4096,
-                                 live_context=2048,kv_bytes=2*1024**3,cpu_overhead_policy='fixed zero'),
+                                 live_context=2048,trace_num_seqs=32,kv_bytes=2*1024**3,cpu_overhead_policy='fixed zero'),
             scope='Full DoolySim serving predictions vs actual in-process vLLM. Only Attention DB/cache values differ.'))
     print('Results:',root,flush=True)
     lock=threading.RLock();cancel=threading.Event()
@@ -182,7 +182,7 @@ def main():
         label='case-'+str(i)
         by_label[label]=dict(model=model,backend=backend,serving_mode=mode,gpu=gpu,requests=a.requests,
             repeats=a.repeats,training_grid=a.training_grid,load_format=a.load_format,source_digest=source,
-            live_context=2048,profile_context=4096,max_num_seqs=4,token_budget=512,kv_bytes=2*1024**3)
+            live_context=2048,profile_context=4096,max_num_seqs=4,trace_num_seqs=32,token_budget=512,kv_bytes=2*1024**3)
     def run(label,unused,gpu_id):
         previous=tasks.get(label)
         if previous and previous.get('passed'):

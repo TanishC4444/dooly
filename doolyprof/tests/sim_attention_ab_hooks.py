@@ -2,8 +2,17 @@
 import inspect
 import json
 import os
+import sys
 from pathlib import Path
 import traceback
+
+
+def profile_engine_overrides(cfg,script):
+    """Tracing needs a free batch cardinality; serving/profiling keep their own cap."""
+    tracing=Path(script).name=='run-tracer.py'
+    return dict(kv_cache_memory_bytes=cfg['kv_bytes'],
+                max_num_seqs=cfg.get('trace_num_seqs',32) if tracing else cfg['max_num_seqs'],
+                max_num_batched_tokens=cfg['token_budget'])
 
 
 def install(cfg):
@@ -11,8 +20,7 @@ def install(cfg):
     from vllm import LLM
     original_init=LLM.__init__
     def init(self,*args,**kwargs):
-        kwargs.update(kv_cache_memory_bytes=cfg['kv_bytes'],max_num_seqs=cfg['max_num_seqs'],
-                      max_num_batched_tokens=cfg['token_budget'])
+        kwargs.update(profile_engine_overrides(cfg,sys.argv[0]))
         kwargs['max_model_len']=min(kwargs.get('max_model_len') or cfg['profile_context'],cfg['profile_context'])
         return original_init(self,*args,**kwargs)
     LLM.__init__=init

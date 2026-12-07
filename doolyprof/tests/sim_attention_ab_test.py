@@ -43,6 +43,18 @@ def fixture(root):
 
 
 class SimAttentionABTest(unittest.TestCase):
+    def test_trace_capacity_is_separate_from_serving_capacity(self):
+        from doolyprof.tests.sim_attention_ab_hooks import profile_engine_overrides
+        from doolyprof.tracer.registry import choose_trace_batch
+        cfg=dict(kv_bytes=2*1024**3,max_num_seqs=4,trace_num_seqs=32,token_budget=512)
+        registry={2,4,14,16,20,21,24,64,128,512,896,4096,4864,10922,32768,151936}
+        with self.assertRaises(ValueError):choose_trace_batch(3,47,4,512,registry)
+        trace=profile_engine_overrides(cfg,'/repo/doolyprof/run/run-tracer.py')
+        batch,length=choose_trace_batch(3,47,trace['max_num_seqs'],512,registry|{32})
+        self.assertGreater(batch,4);self.assertLessEqual(batch*length,512)
+        self.assertEqual(profile_engine_overrides(cfg,'run-profiler.py')['max_num_seqs'],4)
+        self.assertEqual(profile_engine_overrides(cfg,'spawn_main')['max_num_seqs'],4)
+
     def test_compact_archive_preserves_predictions_and_db_but_omits_models(self):
         import zipfile
         from doolyprof.tests.pack_diagnostics import pack

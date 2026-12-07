@@ -223,3 +223,13 @@ The vLLM adapter follows the installed-runtime-facing
 [LLMEngine API](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/v1/engine/llm_engine.py)
 and [scheduler output contract](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/v1/core/sched/output.py).
 It does not treat source inspection or CPU tests as GPU validation.
+
+### Tracing capacity versus serving capacity
+
+The first collection (`20261207-200817`) stopped before profiling: forcing the
+tracing engine to four sequences left no collision-free batch cardinality in
+the taint registry (batch 3 also needs the integer 4 for cumulative lengths).
+The tracing-only engine now admits 32 sequences, allowing the tracer to choose
+its own valid batch. Profiling, actual inference and both simulation arms still
+use the common four-sequence limit. A regression reproduces the original
+registry conflict and verifies the phase separation.
