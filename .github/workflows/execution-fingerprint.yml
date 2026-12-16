@@ -8,6 +8,8 @@ permissions:
 jobs:
   cpu:
     runs-on: ubuntu-latest
+    env:
+      DOOLY_EXECUTION_FINGERPRINT: '1'
     strategy:
       matrix:
         python: ['3.10', '3.12']
@@ -35,4 +37,5 @@ jobs:
           doolyprof/tests/moe_routing_test.py
           doolyprof/tests/moe_replay_test.py
           doolyprof/tests/sim_attention_ab_test.py
-          doolyprof/tests/sim_cpu_audit_test.py -q
+          doolyprof/tests/sim_cpu_audit_test.py
+          doolyprof/tests/sim_padding_test.py -q
