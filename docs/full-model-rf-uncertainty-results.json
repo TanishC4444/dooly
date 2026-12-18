@@ -1,0 +1,141 @@
+{
+  "status": "complete",
+  "evaluation": "Fresh 28-workload validation after reusing previous final test as development",
+  "final_workloads": 28,
+  "final_unique_states": 153,
+  "final_observations": 669,
+  "excluded_exact_development_observations": 0,
+  "phase_balanced_state_mape_percent": {
+    "padded_base": 3.858063615810836,
+    "reference": 1.9734501001637812,
+    "uncertainty": 1.9124365190622816
+  },
+  "observation_mape_percent": {
+    "padded_base": 2.3022632648289827,
+    "reference": 1.3002504432729183,
+    "uncertainty": 1.2882307410091338
+  },
+  "per_phase_state_mape_percent": {
+    "decode": {
+      "padded_base": 1.4307424392496189,
+      "reference": 1.0317133531046394,
+      "uncertainty": 1.051161300624122
+    },
+    "mixed": {
+      "padded_base": 3.19159165688331,
+      "reference": 3.0042559285615655,
+      "uncertainty": 2.805438025482527
+    },
+    "prefill": {
+      "padded_base": 6.95185675129958,
+      "reference": 1.8843810188251386,
+      "uncertainty": 1.8807102310801962
+    }
+  },
+  "regressions": {
+    "reference": {
+      "worse_than_baseline": 57,
+      "material_gt_0_5": 41,
+      "worst_added_error_points": 3.9070188522465332,
+      "mean_positive_added_error": 0.40740714391663935
+    },
+    "uncertainty": {
+      "worse_than_baseline": 45,
+      "material_gt_0_5": 29,
+      "worst_added_error_points": 3.8566337772394648,
+      "mean_positive_added_error": 0.2529197437994179
+    }
+  },
+  "accuracy_comparison": {
+    "delta_phase_balanced_mape_points": -0.061013581101499355,
+    "interval_95": [
+      -0.19583884550788067,
+      0.09516195701274163
+    ],
+    "clusters": 14,
+    "valid_resamples": 9903,
+    "grouping": "Connected workload components sharing exact scheduler states",
+    "limitation": null
+  },
+  "secondary_risk_comparison": {
+    "status": "complete",
+    "clusters": 14,
+    "resamples": 10000,
+    "mean_positive_added_error_delta_points_interval95": [
+      -0.26115428391937495,
+      -0.06168466772192065
+    ],
+    "regression_fraction_delta_interval95": [
+      -0.1509458529874214,
+      -0.009009009009009009
+    ],
+    "note": "Secondary paired connected-workload bootstrap on fresh final data. Not used for policy selection; descriptive uncertainty within this deployment, not a guarantee across deployments."
+  },
+  "policies": {
+    "prefill": {
+      "kind": "local",
+      "k": 3,
+      "q": 0.5,
+      "bias": 0.0,
+      "tree_weight": 1.0,
+      "radius": 0.5
+    },
+    "mixed": {
+      "kind": "local",
+      "k": 15,
+      "q": 0.25,
+      "bias": 1.0,
+      "tree_weight": 0.0,
+      "radius": 0.5
+    },
+    "decode": {
+      "kind": "local",
+      "k": 15,
+      "q": 0.5,
+      "bias": 0.0,
+      "tree_weight": 0.0,
+      "radius": 0.5
+    }
+  },
+  "cpu_cost": {
+    "calls": 153,
+    "median_ms": 35.125317983329296,
+    "mean_ms": 35.2219059253781
+  },
+  "repeatability": {
+    "median_cv_percent": 0.09473680293908256,
+    "p95_cv_percent": 0.7074401440442283
+  },
+  "integrity": {
+    "cuda_initialized": false,
+    "model_unchanged": true,
+    "label_invariance": true,
+    "padding": true,
+    "fingerprints_validated": true
+  },
+  "model_sha256": "9205e2b6e34d71a9f0289cf8430efee4cfd5c753ffa6e8bfdb8118302d524071",
+  "reference_sha256": "055a08aac813bddded98833c24271a35575091dca1f54b48c7fc3793e6bc82a2",
+  "baseline_id": "8810fe0f238898af7fe6ddf616330f161ea1a82f81d24cff0b9c5775558b9ef7",
+  "api_check": {
+    "status": "passed",
+    "representative_cases": 9,
+    "max_difference_ms": 0.0,
+    "baseline_identity_recomputed_matches": true,
+    "missing_profile_rejected": true,
+    "cuda_initialized": false,
+    "refitted": false,
+    "api_sha256": "75007ff07a16cafd13049ca5265952afd030decba10f62285e2999b881182b7d",
+    "frozen_gate_sha256": "b87f8463c481b2824f8e1860158bec316cd4ed5019580a8e9a3a76903defc54e"
+  },
+  "reuse_audit": {
+    "status": "passed",
+    "old_development_clean_records_revalidated": 750,
+    "saved_values_match_original_records_exactly": true,
+    "regressions": 48,
+    "in_basic_feature_bounds": 43,
+    "outside_basic_feature_bounds": 5,
+    "note": "Component sums explain simulator prediction changes only. They do not assign real GPU timing error to individual kernels or prove a physical clock/MLP cause."
+  },
+  "new_synthetic_contract_tests_passed": 5,
+  "interpretation": "Risk-reduction option with modest point accuracy gain; primary mean-accuracy interval includes no improvement. Worst-regression risk remains. No universal sub-1% claim."
+}

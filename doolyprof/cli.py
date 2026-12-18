@@ -13,6 +13,8 @@
     python -m doolyprof.cli import  DIR --db DB
     python -m doolyprof.cli verify  DIR
     python -m doolyprof.cli flash-attn-versions
+    python -m doolyprof.cli calibrate --config FILE --db DB --cache-dir DIR --out DIR [--rf-cache DIR]
+    python -m doolyprof.cli residuals --db DB --cache-dir DIR --steps FILE [--rf-cache DIR]
 
 ``flash-attn-versions`` lists the FlashAttention versions vLLM can run on this GPU
 (asked of vLLM itself), i.e. the values ``run --flash-attn-version`` can take here.
@@ -38,6 +40,7 @@ and engine; ``verify`` checks that a tree is exactly what ``export`` writes.
 """
 import argparse
 import glob
+import json
 import os
 import re
 import shlex
@@ -50,7 +53,7 @@ TRACER = os.path.join(ROOT, "run", "run-tracer.py")
 PROFILER = os.path.join(ROOT, "run", "run-profiler.py")
 SUITES = ["tracer_ops", "taint_parse", "signature_fields", "op_args", "triton_scope", "taint_config_cache",
           "moe_routing", "compile_wrapper", "subprocess_result", "dp_ep_emulation", "sp_moe_emulation",
-          "comm_emulation", "profiles", "cli_run", "cpu_pin", "jit_boundary", "shape_reuse", "run_many", "token_budget"]
+          "comm_emulation", "profiles", "cli_run", "cpu_pin", "jit_boundary", "shape_reuse", "run_many", "token_budget", "calibration"]
 
 
 def _script(path, args, log=None):
@@ -247,9 +250,23 @@ def cmd_run(argv):
     p.add_argument("--gpus", type=int, default=None,
                    help="how many free GPUs to take when CUDA_VISIBLE_DEVICES is not set (default 1; with "
                         "--profile-comm one per rank of the largest group: tp, or tp x dp with expert parallelism)")
+    p.add_argument('--calibration-config', help='Also collect clean real-weight full-model timings with this JSON workload/deployment config')
+    p.add_argument('--calibration-cache-dir', help='Existing operation prediction tables required with --calibration-config')
+    p.add_argument('--residual-rf-cache', help='Train/load a validated full-model residual RF after clean calibration')
     a = p.parse_args(argv)
+    if a.calibration_config:
+        if not a.calibration_cache_dir:p.error('--calibration-config requires --calibration-cache-dir (prepare operation prediction tables first)')
+        from doolyprof.calibration.commands import validate_config
+        c = validate_config(json.loads(open(a.calibration_config).read()))
+        if a.dp != 1 or a.enable_expert_parallel:p.error('Clean calibration does not support DP/EP')
+        os.environ['DOOLY_EXECUTION_FINGERPRINT']='1'
+        if (c['model'],c['tp'],c['dtype'],c['backend'])!=(a.model,a.tp,a.dtype,a.attention_backend):
+            p.error('Calibration deployment must match --model/--tp/--dtype/--attention-backend')
+    elif a.calibration_cache_dir or a.residual_rf_cache:
+        p.error('Calibration options require --calibration-config')
 
     n = a.gpus or ((a.tp * a.dp if a.enable_expert_parallel else a.tp) if a.profile_comm else 1)
+    if a.calibration_config:n = max(n, a.tp)
     gpu, locks, why = _choose_gpus(n)
     if gpu is None:
         print(f"[dooly] not run: {why}", flush=True)
@@ -403,7 +420,15 @@ def _run(a, gpu):
     if kept:
         print(f"[dooly] kept trace.log, profile.log and the trace in {db} with run {', '.join(kept)} "
               f"(dooly export writes them under runs/<run>/ next to its measurements)", flush=True)
-    return rc or (1 if unresolved else 0)
+    if rc or unresolved:return rc or 1
+    if getattr(a, 'calibration_config', None):
+        from doolyprof.calibration.commands import collect_stage
+        steps=collect_stage(a.calibration_config,db,os.path.join(out,'calibration'),gpu)
+        args=['--db',db,'--cache-dir',a.calibration_cache_dir,'--steps',str(steps)]
+        if a.residual_rf_cache:args+=['--rf-cache',a.residual_rf_cache]
+        env=dict(os.environ,CUDA_VISIBLE_DEVICES='',DOOLY_EXECUTION_FINGERPRINT='1')
+        return subprocess.run([sys.executable,'-m','doolyprof.calibration.commands']+args,env=env).returncode
+    return 0
 
 
 def cmd_test(argv):
@@ -435,7 +460,7 @@ def cmd_export(argv):
     d = export_db(a.db, a.out)
     print(f"[dooly] exported {d['deployments']} deployment(s): {d['operation_files']} operation files "
           f"({d['result_rows']} rows), {d['communication_files']} collective files ({d['communication_rows']} rows), "
-          f"{d['run_files']} run files (logs and traces) to {a.out}", flush=True)
+          f"{d['run_files']} run files (logs and traces), {d.get('calibration_measurements',0)} full-model calibration records to {a.out}", flush=True)
     if d["duplicate_rows"]:
         print(f"[dooly] not exported: {d['duplicate_rows']} second measurement(s) of an operation at a batch shape "
               f"(e.g. by runs of different TP degrees); the first is kept", flush=True)
@@ -456,7 +481,8 @@ def cmd_import(argv):
     print(f"[dooly] imported {d['deployments']} deployment(s) ({d['deployments_added']} new): "
           f"{d['result_rows_added']} result rows added, {d['result_rows_present']} already present; "
           f"{d['communication_rows_added']} collective rows added, {d['communication_rows_present']} already present; "
-          f"{d['run_files_added']} run files added, {d['run_files_present']} already present", flush=True)
+          f"{d['run_files_added']} run files added, {d['run_files_present']} already present; "
+          f"{d.get('calibration_measurements',0)} full-model calibration records read", flush=True)
     return 0
 
 
@@ -486,6 +512,13 @@ def main(argv=None):
     command, rest = argv[0], argv[1:]
     if command == "run":
         return cmd_run(rest)
+    if command == "calibrate":
+        from doolyprof.calibration.commands import cmd_calibrate
+        return cmd_calibrate(rest)
+    if command == "residuals":
+        # A child starts with GPUs hidden before framework imports.
+        return subprocess.run([sys.executable,'-m','doolyprof.calibration.commands']+rest,
+                              env=dict(os.environ,CUDA_VISIBLE_DEVICES='',DOOLY_EXECUTION_FINGERPRINT='1')).returncode
     if command == "run-many":
         from doolyprof.run_many import cmd_run_many
         return cmd_run_many(rest)

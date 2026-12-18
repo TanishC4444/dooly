@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "clean_gpu_steps": 22,
+  "real_tp_ranks": 2,
+  "prefill": 6,
+  "mixed": 2,
+  "decode": 14,
+  "padding_examples": [
+    [
+      257,
+      272
+    ],
+    [
+      258,
+      272
+    ]
+  ],
+  "residual_versions": 3,
+  "residual_rows": 66,
+  "cpu_database_replay": true,
+  "cached_rf_reused_without_refit": true,
+  "export_import_verify": true,
+  "cuda_initialized_in_cpu_replay": false,
+  "smoke_dataset_rf_disabled_for_insufficient_coverage": true,
+  "scope": "Plumbing validation, not an accuracy claim. GPU adapter verified on real Qwen3-32B BF16, TP2 A100, vLLM0.17.1 FlashInfer. Capture/fingerprint pass separate from every clean label.",
+  "cpu_contracts_latest_passed": 63,
+  "broader_vllm_cpu_suite_passed": 75,
+  "gpu_source_commit": "2bda6db0d1bcacb3caf2f5bb8f118a20cd5f167a",
+  "gpu_source_python_tree_sha256": "d792b6192a247fc808f6e932781e1a9905b864e296fdfb72fa706cac6fd07f8f",
+  "remote_artifacts": "/mnt/nfs/tchauhan/dooly-clean-calibration-20261217"
+}

@@ -1,0 +1,188 @@
+{
+  "status": "completed",
+  "evaluation_kind": "Post-hoc historical-test development replay, not a new independent test",
+  "new_gpu_executions": 0,
+  "retained_phase_balanced_gain_percent": 99.18187626646726,
+  "phase_balanced_state_mape_percent": {
+    "padded_base": 8.655527471078008,
+    "rf_full": 3.116632428808192,
+    "selective": 3.1619474437244706,
+    "raw_rf_diagnostic": 1.8490745161307298,
+    "selective_extrapolation": 1.8920340573349246
+  },
+  "per_phase_state_mape_percent": {
+    "decode": {
+      "padded_base": 0.7192210880009512,
+      "rf_full": 0.5639307480130508,
+      "selective": 0.6998757927618852,
+      "raw_rf_diagnostic": 0.5465061307164558,
+      "selective_extrapolation": 0.6753847543290404
+    },
+    "mixed": {
+      "padded_base": 14.657527209792262,
+      "rf_full": 5.840108861563119,
+      "selective": 5.840108861563119,
+      "raw_rf_diagnostic": 3.1890218585658974,
+      "selective_extrapolation": 3.1890218585658974
+    },
+    "prefill": {
+      "padded_base": 10.58983411544081,
+      "rf_full": 2.945857676848407,
+      "selective": 2.945857676848407,
+      "raw_rf_diagnostic": 1.8116955591098363,
+      "selective_extrapolation": 1.8116955591098363
+    }
+  },
+  "regressions": {
+    "rf_full": {
+      "worse_than_baseline": 30,
+      "material_gt_0_5_points": 2,
+      "max_added_error_points": 1.169017659161653,
+      "mean_added_positive_error_points": 0.0425700022504799,
+      "worse_than_previous_rf": 0
+    },
+    "selective": {
+      "worse_than_baseline": 2,
+      "material_gt_0_5_points": 0,
+      "max_added_error_points": 0.33109056095087025,
+      "mean_added_positive_error_points": 0.0022972538318694544,
+      "worse_than_previous_rf": 82
+    },
+    "raw_rf_diagnostic": {
+      "worse_than_baseline": 45,
+      "material_gt_0_5_points": 2,
+      "max_added_error_points": 1.169017659161653,
+      "mean_added_positive_error_points": 0.0553933195464691,
+      "worse_than_previous_rf": 15
+    },
+    "selective_extrapolation": {
+      "worse_than_baseline": 2,
+      "material_gt_0_5_points": 0,
+      "max_added_error_points": 0.33109056095087025,
+      "mean_added_positive_error_points": 0.0022972538318694544,
+      "worse_than_previous_rf": 82
+    }
+  },
+  "diagnosis": {
+    "count": 30,
+    "by_phase": {
+      "decode": 30
+    },
+    "by_reason": {
+      "overshot_actual": 11,
+      "wrong_direction": 19
+    },
+    "by_batch": {
+      "1": 2,
+      "4": 10,
+      "2": 11,
+      "3": 7
+    },
+    "median_original_error_percent": 0.21465992720043436,
+    "median_added_error_points": 0.18835254110274496,
+    "median_absolute_adjustment_ms": 0.07955137838106019,
+    "rf_in_repeat_range": 9,
+    "fingerprint_policy_mismatches_found": 0
+  },
+  "comparisons": {
+    "rf_full": {
+      "delta_phase_balanced_mape_points": 0.045315014916278124,
+      "interval_95": [
+        0.01710325651477578,
+        0.0771723375674822
+      ],
+      "clusters": 24,
+      "valid_resamples": 9588,
+      "grouping": "Connected workload components sharing exact scheduler states",
+      "limitation": null
+    },
+    "padded_base": {
+      "delta_phase_balanced_mape_points": -5.493580027353538,
+      "interval_95": [
+        -6.328196814581695,
+        -4.6504829073731875
+      ],
+      "clusters": 24,
+      "valid_resamples": 9588,
+      "grouping": "Connected workload components sharing exact scheduler states",
+      "limitation": null
+    }
+  },
+  "integrated_training_check": {
+    "status": "passed",
+    "algorithm_version": 3,
+    "policies_match_frozen_replay": true,
+    "forest_tree_values_and_thresholds_exactly_equal_previous": true,
+    "cached_without_refit": true,
+    "cuda_initialized": false,
+    "seconds": 52.78921103477478,
+    "artifact_path": "/mnt/nfs/tchauhan/dooly-rf-selective-20261217/integrated-cache/full-model-rf-6fcdb3447a37784ccb7033dff273a71d74779b923f50ead7def0b6a0ef229ee8.pkl",
+    "artifact_sha256": "1fc6f4da545052f56033472226fadc291a849d651b017e6b87310b4e3cc00a88",
+    "correction_policy": {
+      "prefill": {
+        "alpha": 1.0,
+        "deadband": 0.0
+      },
+      "mixed": {
+        "alpha": 1.0,
+        "deadband": 0.0
+      },
+      "decode": {
+        "alpha": 0.5,
+        "deadband": 0.005
+      }
+    }
+  },
+  "frozen": {
+    "policy": {
+      "prefill": {
+        "alpha": 1.0,
+        "deadband": 0.0
+      },
+      "mixed": {
+        "alpha": 1.0,
+        "deadband": 0.0
+      },
+      "decode": {
+        "alpha": 0.5,
+        "deadband": 0.005
+      }
+    },
+    "source_sha256": "e0025a50ea94dd7aa8abfe20c97c804da37d8d84eef998956249e5ce511c60b0",
+    "model_sha256": "74d89f9ea6dce950d562856c338633e152fd670d4574788451b443ba8a6e6748",
+    "old_model_sha256": "d6336929b17e2d5c3595ca370db7afff9e92fed468116152620006171b2d485a",
+    "train_measurements_validated": 556,
+    "baseline_id": "ad5ab19cd8de0fccd93b8f4fa0df99dff8aa66fe822059173c68fc78489bf453",
+    "flags": {
+      "DOOLY_EXECUTION_FINGERPRINT": "1"
+    },
+    "test_labels_used_for_selection": false,
+    "note": "Post-hoc method motivated by old test regressions; selector thresholds fitted only to original training OOF labels. Old test replay is a development evaluation, not fresh independent evidence.",
+    "time": 1797570502.2453315
+  },
+  "test_observations": 750,
+  "test_unique_states": 168,
+  "test_measurements_validated": 756,
+  "unit_tests_passed": 64,
+  "cpu_cost": {
+    "phases": {
+      "decode": {
+        "calls": 15,
+        "median_ms": 24.73898301832378,
+        "mean_ms": 25.05944832228124
+      },
+      "prefill": {
+        "calls": 15,
+        "median_ms": 24.939188035205007,
+        "mean_ms": 25.08244720908503
+      },
+      "mixed": {
+        "calls": 15,
+        "median_ms": 24.883868172764778,
+        "mean_ms": 24.948838849862415
+      }
+    },
+    "cuda_initialized": false,
+    "optimized": false
+  }
+}

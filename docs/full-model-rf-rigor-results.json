@@ -1,0 +1,328 @@
+{
+  "status": "completed",
+  "scope": "Clean full-model engine-step latency, one Qwen3-32B BF16 TP2 A100 FlashInfer vLLM0.17.1 deployment; synthetic prompts and fixed outputs",
+  "primary_metric": "Mean of prefill, mixed and decode distinct-state MAPEs; actual latency is median across repetitions",
+  "training": {
+    "workloads": 45,
+    "clean_observations": 556,
+    "unique_states": 175,
+    "maximum_scheduled_tokens": 4096
+  },
+  "test": {
+    "workloads": 36,
+    "independent_observations": 750,
+    "unique_states": 168,
+    "excluded_exact_training_state_observations": 6,
+    "clean_repetitions": 3
+  },
+  "phase_balanced_state_mape_percent": {
+    "padded_base": 8.655527471078008,
+    "rf_full": 3.116632428808192,
+    "rf_budget25": 6.73889399700223,
+    "rf_budget50": 6.230523801814696,
+    "rf_small_only": 6.696719939521037,
+    "phase_ratio": 4.440683496731066,
+    "phase_ridge": 2.8297226801838726,
+    "phase_ratio_matched": 4.000855838603422,
+    "phase_ridge_matched": 3.5041419530758007,
+    "raw_rf_diagnostic": 1.8490745161307298,
+    "legacy_082_transfer_diagnostic": 11.24838864748591
+  },
+  "per_phase_state_mape_percent": {
+    "decode": {
+      "padded_base": 0.7192210880009512,
+      "rf_full": 0.5639307480130508,
+      "rf_budget25": 0.9342269257907321,
+      "rf_budget50": 0.6680239196365944,
+      "rf_small_only": 0.5907144449993634,
+      "phase_ratio": 0.7202332139489479,
+      "phase_ridge": 0.6651240502382366,
+      "phase_ratio_matched": 0.6985719110207552,
+      "phase_ridge_matched": 0.7171507494018561,
+      "raw_rf_diagnostic": 0.5465061307164558,
+      "legacy_082_transfer_diagnostic": 3.3304436214525874
+    },
+    "mixed": {
+      "padded_base": 14.657527209792262,
+      "rf_full": 5.840108861563119,
+      "rf_budget25": 14.657527209792262,
+      "rf_budget50": 14.657527209792262,
+      "rf_small_only": 14.657527209792262,
+      "phase_ratio": 8.101365687850937,
+      "phase_ridge": 3.911951854020185,
+      "phase_ratio_matched": 6.233121364686381,
+      "phase_ridge_matched": 5.355524278356583,
+      "raw_rf_diagnostic": 3.1890218585658974,
+      "legacy_082_transfer_diagnostic": 14.7325336211062
+    },
+    "prefill": {
+      "padded_base": 10.58983411544081,
+      "rf_full": 2.945857676848407,
+      "rf_budget25": 4.624927855423696,
+      "rf_budget50": 3.366020276015232,
+      "rf_small_only": 4.841918163771485,
+      "phase_ratio": 4.500451588393314,
+      "phase_ridge": 3.912092136293196,
+      "phase_ratio_matched": 5.070874240103129,
+      "phase_ridge_matched": 4.439750831468963,
+      "raw_rf_diagnostic": 1.8116955591098363,
+      "legacy_082_transfer_diagnostic": 15.682188699898946
+    }
+  },
+  "large_steps_gt2048": {
+    "observations": 54,
+    "unique_states": 15,
+    "state_metrics": {
+      "padded_base": {
+        "mape": 7.180931568861002,
+        "wape": 7.046629566572079,
+        "mae_ms": 53.628367203745476,
+        "p95_ape": 9.211603503599978,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -7.180931568861001
+      },
+      "rf_full": {
+        "mape": 4.668118430178709,
+        "wape": 5.304833628238493,
+        "mae_ms": 40.372430973173,
+        "p95_ape": 9.211603503599978,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -4.611134642059075
+      },
+      "rf_budget25": {
+        "mape": 4.601790279658847,
+        "wape": 5.228079261794906,
+        "mae_ms": 39.78829194482759,
+        "p95_ape": 9.211603503599978,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -4.365262149223955
+      },
+      "rf_budget50": {
+        "mape": 4.5965550492474305,
+        "wape": 5.245266056066985,
+        "mae_ms": 39.919092025287426,
+        "p95_ape": 9.211603503599978,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -4.526523757974552
+      },
+      "rf_small_only": {
+        "mape": 7.180931568861002,
+        "wape": 7.046629566572079,
+        "mae_ms": 53.628367203745476,
+        "p95_ape": 9.211603503599978,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -7.180931568861001
+      },
+      "phase_ratio": {
+        "mape": 5.690607706929643,
+        "wape": 6.126529816958748,
+        "mae_ms": 46.625948988033635,
+        "p95_ape": 15.458596671909808,
+        "max_ape": 15.536328999627852,
+        "signed_percent": 5.655741892875069
+      },
+      "phase_ridge": {
+        "mape": 3.14609486976957,
+        "wape": 3.222143728941921,
+        "mae_ms": 24.52212159677963,
+        "p95_ape": 5.32225917621965,
+        "max_ape": 5.411969097981001,
+        "signed_percent": 3.1460948697695703
+      },
+      "phase_ratio_matched": {
+        "mape": 4.908082516028091,
+        "wape": 5.453720222848352,
+        "mae_ms": 41.50553225116979,
+        "p95_ape": 9.211603503599978,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -3.726968335227067
+      },
+      "phase_ridge_matched": {
+        "mape": 5.17109039045224,
+        "wape": 5.638667605926864,
+        "mae_ms": 42.9130741234086,
+        "p95_ape": 9.211603503599978,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -3.429094646748343
+      },
+      "raw_rf_diagnostic": {
+        "mape": 0.7070719215645481,
+        "wape": 0.7140796600845818,
+        "mae_ms": 5.434502532303645,
+        "p95_ape": 1.9266397525155978,
+        "max_ape": 2.0567635475275203,
+        "signed_percent": -0.07922053930443022
+      },
+      "legacy_082_transfer_diagnostic": {
+        "mape": 14.11808507631455,
+        "wape": 14.048438767448754,
+        "mae_ms": 106.91562905960637,
+        "p95_ape": 15.233560672875042,
+        "max_ape": 15.267787060436037,
+        "signed_percent": -14.118085076314552
+      }
+    }
+  },
+  "larger_steps_gt4096": {
+    "observations": 15,
+    "unique_states": 5,
+    "state_metrics": {
+      "padded_base": {
+        "mape": 6.244815902962914,
+        "wape": 6.334011693785996,
+        "mae_ms": 70.95424692344777,
+        "p95_ape": 8.982378309810631,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -6.244815902962915
+      },
+      "rf_full": {
+        "mape": 6.244815902962914,
+        "wape": 6.334011693785996,
+        "mae_ms": 70.95424692344777,
+        "p95_ape": 8.982378309810631,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -6.244815902962915
+      },
+      "rf_budget25": {
+        "mape": 6.244815902962914,
+        "wape": 6.334011693785996,
+        "mae_ms": 70.95424692344777,
+        "p95_ape": 8.982378309810631,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -6.244815902962915
+      },
+      "rf_budget50": {
+        "mape": 6.244815902962914,
+        "wape": 6.334011693785996,
+        "mae_ms": 70.95424692344777,
+        "p95_ape": 8.982378309810631,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -6.244815902962915
+      },
+      "rf_small_only": {
+        "mape": 6.244815902962914,
+        "wape": 6.334011693785996,
+        "mae_ms": 70.95424692344777,
+        "p95_ape": 8.982378309810631,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -6.244815902962915
+      },
+      "phase_ratio": {
+        "mape": 5.608811787193057,
+        "wape": 5.75326141690453,
+        "mae_ms": 64.44862291471186,
+        "p95_ape": 12.527305606855109,
+        "max_ape": 14.402585054003511,
+        "signed_percent": 5.608811787193056
+      },
+      "phase_ridge": {
+        "mape": 3.2435041259818207,
+        "wape": 3.1737867393762498,
+        "mae_ms": 35.55308371296403,
+        "p95_ape": 4.798204550867393,
+        "max_ape": 5.015105412532426,
+        "signed_percent": 3.2435041259818207
+      },
+      "phase_ratio_matched": {
+        "mape": 6.244815902962914,
+        "wape": 6.334011693785996,
+        "mae_ms": 70.95424692344777,
+        "p95_ape": 8.982378309810631,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -6.244815902962915
+      },
+      "phase_ridge_matched": {
+        "mape": 6.244815902962914,
+        "wape": 6.334011693785996,
+        "mae_ms": 70.95424692344777,
+        "p95_ape": 8.982378309810631,
+        "max_ape": 9.652528236640242,
+        "signed_percent": -6.244815902962915
+      },
+      "raw_rf_diagnostic": {
+        "mape": 0.7163581532071523,
+        "wape": 0.7023374946166169,
+        "mae_ms": 7.867656459414616,
+        "p95_ape": 1.6942431397125624,
+        "max_ape": 1.8708724117962028,
+        "signed_percent": 0.42708123206252907
+      },
+      "legacy_082_transfer_diagnostic": {
+        "mape": 13.938280995931445,
+        "wape": 13.930663738682425,
+        "mae_ms": 156.0527202202208,
+        "p95_ape": 14.531173507894145,
+        "max_ape": 14.552399061890078,
+        "signed_percent": -13.938280995931446
+      }
+    }
+  },
+  "default_rf_vs_baseline_connected_bootstrap": {
+    "delta_phase_balanced_mape_points": -5.538895042269815,
+    "interval_95": [
+      -6.3785862207231565,
+      -4.686499054920854
+    ],
+    "clusters": 24,
+    "valid_resamples": 9588,
+    "grouping": "Connected workload components sharing exact scheduler states",
+    "limitation": null
+  },
+  "regression_audit": {
+    "state_regressions": 30,
+    "material_state_regressions_gt_0_5_points": 2,
+    "worst_state_delta_mape_points": 1.169017659161653,
+    "state_support": {
+      "applied": 139,
+      "feature_range": 16,
+      "token_range": 13
+    },
+    "workload_improved": 31,
+    "workload_unchanged": 5
+  },
+  "integrity": {
+    "frozen_model_unchanged": true,
+    "cuda_initialized": false,
+    "inference_label_invariance": true,
+    "larger_size_fallback_exact": true,
+    "frozen_source_unchanged": true,
+    "cached_model_reused_without_refit": true
+  },
+  "frozen_model_sha256": "d6336929b17e2d5c3595ca370db7afff9e92fed468116152620006171b2d485a",
+  "optional_api": "allow_extrapolation=True added after primary test; same frozen forest as predefined raw_rf_diagnostic; default unchanged",
+  "unit_validation": "63 tests passed with DOOLY_EXECUTION_FINGERPRINT=1",
+  "limitations": [
+    "One checkpoint and physical GPU group; no cross-model claim.",
+    "Independent states, not independent deployments.",
+    "Per-step latency accuracy, not full request TTFT/ITL/throughput accuracy.",
+    "P95 APE describes this sample, not production P99.",
+    "Legacy 0.82% artifact is a cross-host/coverage transfer diagnostic; its prior headline metric is not assumed here.",
+    "Raw RF outside support is diagnostic only; production results use actual correct().",
+    "Historical operator tables retain original provenance. Full-model calibration extrapolation is not extrapolation beyond every operation profile."
+  ],
+  "facade_api_check": {
+    "status": "passed",
+    "representative_states": 9,
+    "facade_predictions": 18,
+    "max_difference_ms": 0.0,
+    "invalid_baseline_rejections": 2,
+    "cuda_initialized": false,
+    "refitted": false,
+    "source_sha256": "b9f8a8ae81edff8f0c19e87120004fc03b01f1103862061b4c515bd6c701255d",
+    "baseline_helper_sha256": "8216f634cc63ab193869ded752cf816cbd88ac62c3b6c91857c35bc1af05bef9",
+    "note": "Separate post-test API copy. Original frozen experiment source/model untouched. Supplied baseline ID is the recorded experiment baseline; numeric operation predictions checked equal before correction."
+  },
+  "correction_api_check": {
+    "status": "passed",
+    "predictions_checked": 756,
+    "max_scheduled_tokens": 7168,
+    "max_default_difference_ms": 0.0,
+    "max_extrapolation_difference_ms": 0.0,
+    "cuda_initialized": false,
+    "refitted": false,
+    "default_changed": false,
+    "source_sha256": "b9f8a8ae81edff8f0c19e87120004fc03b01f1103862061b4c515bd6c701255d",
+    "model_sha256": "d6336929b17e2d5c3595ca370db7afff9e92fed468116152620006171b2d485a",
+    "note": "Optional public API added after primary test; numerically equals its predefined frozen raw-RF diagnostic. This is an equivalence check, not another independent accuracy dataset."
+  }
+}

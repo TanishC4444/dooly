@@ -115,3 +115,7 @@ dooly/
 ## License
 
 MIT — see [LICENSE](./LICENSE).
+
+Clean full-model timings, versioned residuals and cached RF correction: [full-model calibration](docs/full-model-calibration.md).
+
+Integrated full-step RF simulation and CPU accounting: [runtime integration](docs/full-model-rf-integration.md).

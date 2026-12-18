@@ -33,6 +33,19 @@ except Exception:  # pragma: no cover - vLLM optional for the pure-torch tests
     HAVE_VLLM = False
 
 
+def _synthetic_execution_contract():
+    """Fixed CPU-test evidence: isolate semantic signature fields, not GPU behavior.
+
+    These fixtures never run a GPU operation. Real execution/probe differences
+    are exercised separately by execution_fingerprint_test.py.
+    """
+    from doolyprof.profiler.execution import canonical_json
+    record = dict(schema_version=1, probe=dict(synthetic_contract=True),
+                  streams=[[dict(kind="kernel", name="signature-fields-unit-contract")]])
+    record["sha256"] = hashlib.sha256(canonical_json(record).encode()).hexdigest()
+    return record
+
+
 class FakeImpl:
     """Stands in for a vLLM AttentionImpl: the constructor contract is read from __init__."""
 
@@ -226,7 +239,8 @@ def test_signature_hash_ignores_descendants():
         inp = ProfileInput(type="Tensor", dtype="c10::BFloat16", dimensions=[DimensionType.NUM_TOKENS, DimensionType.MODEL_CONFIG],
                            actual_shape=[504, hidden])
         return ModuleInfo(module_name="KimiDeltaAttention", operation_name="KimiDeltaAttention", inputs=[inp],
-                          is_module=True, dtype=dtype, hierarchy=h, state_hash=state)
+                          is_module=True, dtype=dtype, hierarchy=h, state_hash=state,
+                          execution_fingerprint=_synthetic_execution_contract())
 
     cmp = ModuleComparator()
     steady = info(["aten::linear"] * 18 + ["vllm::kda_attention"])
@@ -344,7 +358,8 @@ def _raw_op(op_name, parent_state, inputs):
     h = OperationHierarchy(anchor=ev(op_name, "cpu_op"), root_module=parent, nearest_module=parent,
                            kernels=[], taints=[])
     return ModuleInfo(module_name=op_name, operation_name=op_name, inputs=inputs,
-                      dtype=_derive_op_dtype(inputs), hierarchy=h)
+                      dtype=_derive_op_dtype(inputs), hierarchy=h,
+                      execution_fingerprint=_synthetic_execution_contract())
 
 
 def test_is_builtin_operator():

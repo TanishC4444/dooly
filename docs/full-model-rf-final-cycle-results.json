@@ -1,0 +1,592 @@
+{
+  "status": "complete",
+  "regressions": {
+    "reference_bounded": {
+      "worse_than_baseline": 43,
+      "material_gt_0_5_points": 37,
+      "worst_added_error_points": 2.2667480031825136,
+      "mean_positive_added_error_points": 0.2537349617876252
+    },
+    "reference_extrapolation": {
+      "worse_than_baseline": 48,
+      "material_gt_0_5_points": 41,
+      "worst_added_error_points": 2.2667480031825136,
+      "mean_positive_added_error_points": 0.28696008670909495
+    },
+    "optimized_bounded": {
+      "worse_than_baseline": 44,
+      "material_gt_0_5_points": 32,
+      "worst_added_error_points": 1.995090148219637,
+      "mean_positive_added_error_points": 0.18485299630735907
+    },
+    "optimized_extrapolation": {
+      "worse_than_baseline": 47,
+      "material_gt_0_5_points": 34,
+      "worst_added_error_points": 1.995090148219637,
+      "mean_positive_added_error_points": 0.19484583607105344
+    }
+  },
+  "comparisons": {
+    "padded_base": {
+      "delta_phase_balanced_mape_points": -3.277510666563457,
+      "interval_95": [
+        -3.836688636328572,
+        -2.2954659106069863
+      ],
+      "clusters": 18,
+      "valid_resamples": 9998,
+      "grouping": "Connected workload components sharing exact scheduler states",
+      "limitation": null
+    },
+    "reference_extrapolation": {
+      "delta_phase_balanced_mape_points": 0.07626610621837639,
+      "interval_95": [
+        -0.19371196471041427,
+        0.2217929940597451
+      ],
+      "clusters": 18,
+      "valid_resamples": 9998,
+      "grouping": "Connected workload components sharing exact scheduler states",
+      "limitation": null
+    }
+  },
+  "cpu_cost": {
+    "reference_bounded": {
+      "calls": 184,
+      "median_ms": 12.632856029085815,
+      "mean_ms": 10.871263600521438
+    },
+    "reference_extrapolation": {
+      "calls": 184,
+      "median_ms": 12.64649850782007,
+      "mean_ms": 12.857268060780251
+    },
+    "optimized_bounded": {
+      "calls": 184,
+      "median_ms": 12.956277001649141,
+      "mean_ms": 11.126966509239182
+    },
+    "optimized_extrapolation": {
+      "calls": 184,
+      "median_ms": 12.915316503494978,
+      "mean_ms": 13.059674296528101
+    }
+  },
+  "repeatability": {
+    "groups": 250,
+    "median_cv_percent": 0.203001513975598
+  },
+  "integrity": {
+    "frozen_source_unchanged": true,
+    "frozen_models_unchanged": true,
+    "test_labels_used_for_selection": false,
+    "execution_evidence_validated": true,
+    "padding": true,
+    "cuda_initialized": false,
+    "inference_label_invariance": true
+  },
+  "limits": [
+    "One Qwen3-32B checkpoint and one newly calibrated mew1 GPU pair.",
+    "Synchronous engine-step latency, not request-level TTFT/ITL/throughput.",
+    "Fixed synthetic prompt streams and output counts.",
+    "Existing operator predictions reused; larger attention batch predictions may extrapolate historical operator coverage.",
+    "Fresh configurations frozen before labels; exact train states excluded. Historical-test results were development only.",
+    "No guarantee of zero regressions or accuracy on arbitrary models/hardware."
+  ],
+  "calibration_workloads": 64,
+  "calibration_observations": 1257,
+  "calibration_states": 250,
+  "fit_token_ceiling": 6160,
+  "excluded_context_setup_observations": 12,
+  "final_workloads": 32,
+  "final_observations": 750,
+  "final_unique_states": 184,
+  "excluded_exact_calibration_states": 0,
+  "phase_balanced_state_mape_percent": {
+    "padded_base": 4.850187906734879,
+    "reference_bounded": 3.3488400460487986,
+    "reference_extrapolation": 1.4964111339530464,
+    "optimized_bounded": 3.4501842970899177,
+    "optimized_extrapolation": 1.5726772401714226
+  },
+  "observation_weighted_mape_percent": {
+    "padded_base": 2.9762147965702117,
+    "reference_bounded": 2.0073442602934484,
+    "reference_extrapolation": 1.2876146698846003,
+    "optimized_bounded": 2.0781470298616416,
+    "optimized_extrapolation": 1.3532649147275493
+  },
+  "per_phase_state_mape_percent": {
+    "decode": {
+      "padded_base": 1.9883779432414619,
+      "reference_bounded": 1.322464296080285,
+      "reference_extrapolation": 1.2385825927676564,
+      "optimized_bounded": 1.4064517968787134,
+      "optimized_extrapolation": 1.3265228507085343
+    },
+    "mixed": {
+      "padded_base": 4.558470381890149,
+      "reference_bounded": 2.8826692743757434,
+      "reference_extrapolation": 2.309250428259837,
+      "optimized_bounded": 3.150818020736209,
+      "optimized_extrapolation": 2.386371105107896
+    },
+    "prefill": {
+      "padded_base": 8.003715395073028,
+      "reference_bounded": 5.841386567690367,
+      "reference_extrapolation": 0.941400380831646,
+      "optimized_bounded": 5.793283073654831,
+      "optimized_extrapolation": 1.0051377646978374
+    }
+  },
+  "frozen_model_sha256": "f7c5156c10777848ef1c2d7c96513dbce5a022e57dbbff72ddd713df92f28c72",
+  "baseline_id": "8810fe0f238898af7fe6ddf616330f161ea1a82f81d24cff0b9c5775558b9ef7",
+  "selected": {
+    "prefill": {
+      "params": {
+        "mode": "basic",
+        "family": "trend_rf",
+        "depth": 4,
+        "leaf": 1,
+        "trees": 300
+      },
+      "regime_mape": {
+        "workload": 1.262110289720979,
+        "larger": 3.334342309948937,
+        "gap": 1.1562232248543227
+      },
+      "mean_regime_mape": 1.9175586081747462,
+      "mean_added_error_points": 0.14421418945046074,
+      "objective": 1.9319800271197922
+    },
+    "mixed": {
+      "params": {
+        "mode": "basic",
+        "family": "extra",
+        "depth": 12,
+        "leaf": 1,
+        "trees": 300
+      },
+      "regime_mape": {
+        "workload": 1.3151449588542337,
+        "larger": 1.5074986095104148,
+        "gap": 0.866473896927279
+      },
+      "mean_regime_mape": 1.2297058217639758,
+      "mean_added_error_points": 0.22428807419084187,
+      "objective": 1.25213462918306
+    },
+    "decode": {
+      "params": {
+        "mode": "rich",
+        "family": "extra",
+        "depth": 4,
+        "leaf": 1,
+        "trees": 300
+      },
+      "regime_mape": {
+        "workload": 1.2297303193911056,
+        "larger": 1.211404688990354,
+        "gap": 1.7505635886850976
+      },
+      "mean_regime_mape": 1.3972328656888524,
+      "mean_added_error_points": 0.2916275189253016,
+      "objective": 1.4263956175813826
+    }
+  },
+  "policies": {
+    "prefill": {
+      "alpha": 1.0,
+      "deadband": 0.0
+    },
+    "mixed": {
+      "alpha": 1.0,
+      "deadband": 0.0
+    },
+    "decode": {
+      "alpha": 1.0,
+      "deadband": 0.0025
+    }
+  },
+  "source": {
+    "commit": "2bda6db0d1bcacb3caf2f5bb8f118a20cd5f167a",
+    "python_tree_sha256": "5f0053c2455e2e7a05e2f1e83ddb9c8be252dea96423f687bda2598cfe8ef6a2"
+  },
+  "recommended_artifact": "reference-model.pkl",
+  "recommended_artifact_sha256": "055a08aac813bddded98833c24271a35575091dca1f54b48c7fc3793e6bc82a2",
+  "reference_vs_baseline_ci": {
+    "delta_phase_balanced_mape_points": -3.3537767727818335,
+    "interval_95": [
+      -3.944674906217437,
+      -2.199656429521725
+    ],
+    "clusters": 18,
+    "valid_resamples": 9998,
+    "grouping": "Connected workload components sharing exact scheduler states",
+    "limitation": null
+  },
+  "regression_diagnosis": {
+    "reference_extrapolation": {
+      "by_phase": {
+        "decode": 42,
+        "mixed": 5,
+        "prefill": 1
+      },
+      "worst": [
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              195,
+              195,
+              195,
+              1280
+            ],
+            "prefill": [],
+            "total_tokens": 4
+          },
+          "actual_ms": 26.65367489680648,
+          "baseline_ms": 26.462372164320392,
+          "predicted_ms": 25.858200520822272,
+          "added_error_points": 2.2667480031825136
+        },
+        {
+          "phase": "mixed",
+          "scheduler": {
+            "decode": [
+              642,
+              642,
+              642,
+              642,
+              642,
+              642
+            ],
+            "prefill": [
+              [
+                192,
+                0
+              ],
+              [
+                192,
+                0
+              ],
+              [
+                192,
+                0
+              ]
+            ],
+            "total_tokens": 582
+          },
+          "actual_ms": 102.41453303024173,
+          "baseline_ms": 105.63525902244818,
+          "predicted_ms": 107.94434492819279,
+          "added_error_points": 2.2546467160698427
+        },
+        {
+          "phase": "mixed",
+          "scheduler": {
+            "decode": [
+              386,
+              386,
+              386,
+              386,
+              386,
+              386,
+              386,
+              386,
+              386,
+              386,
+              386,
+              386
+            ],
+            "prefill": [
+              [
+                1280,
+                0
+              ]
+            ],
+            "total_tokens": 1292
+          },
+          "actual_ms": 237.78007295913994,
+          "baseline_ms": 235.10380983648776,
+          "predicted_ms": 229.95978336722578,
+          "added_error_points": 2.1633547358469865
+        },
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              768,
+              768,
+              768
+            ],
+            "prefill": [],
+            "total_tokens": 3
+          },
+          "actual_ms": 26.367140002548695,
+          "baseline_ms": 26.451703148073708,
+          "predicted_ms": 25.78590568303594,
+          "added_error_points": 1.883674808643385
+        },
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              389,
+              389,
+              389,
+              389,
+              389,
+              389,
+              389,
+              389,
+              389,
+              389,
+              389,
+              389,
+              1282
+            ],
+            "prefill": [],
+            "total_tokens": 13
+          },
+          "actual_ms": 27.337284991517663,
+          "baseline_ms": 27.28467566902489,
+          "predicted_ms": 27.868089477482016,
+          "added_error_points": 1.7492416076430246
+        }
+      ]
+    },
+    "optimized_extrapolation": {
+      "by_phase": {
+        "decode": 41,
+        "mixed": 5,
+        "prefill": 1
+      },
+      "worst": [
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              195,
+              195,
+              195,
+              1280
+            ],
+            "prefill": [],
+            "total_tokens": 4
+          },
+          "actual_ms": 26.65367489680648,
+          "baseline_ms": 26.462372164320392,
+          "predicted_ms": 25.930607322315716,
+          "added_error_points": 1.995090148219637
+        },
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              261,
+              322
+            ],
+            "prefill": [],
+            "total_tokens": 25
+          },
+          "actual_ms": 28.714292915537953,
+          "baseline_ms": 28.64475544074756,
+          "predicted_ms": 29.24745371664287,
+          "added_error_points": 1.6146081941779076
+        },
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198,
+              198
+            ],
+            "prefill": [],
+            "total_tokens": 24
+          },
+          "actual_ms": 28.028493048623204,
+          "baseline_ms": 28.270136380026926,
+          "predicted_ms": 28.702720854618637,
+          "added_error_points": 1.5433740010255719
+        },
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196,
+              196
+            ],
+            "prefill": [],
+            "total_tokens": 24
+          },
+          "actual_ms": 28.03618600592017,
+          "baseline_ms": 28.270136380026926,
+          "predicted_ms": 28.702720854618637,
+          "added_error_points": 1.5429505086760549
+        },
+        {
+          "phase": "decode",
+          "scheduler": {
+            "decode": [
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197,
+              197
+            ],
+            "prefill": [],
+            "total_tokens": 24
+          },
+          "actual_ms": 28.05898804217577,
+          "baseline_ms": 28.270136380026926,
+          "predicted_ms": 28.702720854618637,
+          "added_error_points": 1.5416966354648565
+        }
+      ]
+    }
+  },
+  "profiling_cost": {
+    "calibration_clean_runs": 192,
+    "final_clean_runs": 96,
+    "diagnostic_attempts": {
+      "train": 64,
+      "test": 32
+    },
+    "full_workload_warmups": 768,
+    "training_collection_wall_seconds": 911.5202534198761,
+    "test_collection_wall_seconds": 590.2593288421631,
+    "note": "Collection wall includes startup, hashing, diagnostics, warmups and any GPU wait; excludes later CPU cache repair. Counts exclude engine initialization. Broad calibration, not a minimum profiling budget claim."
+  },
+  "reference_api_check": {
+    "status": "passed",
+    "cases": 10,
+    "baseline_identity_recomputed_and_matches": true,
+    "max_difference_ms": 0.0,
+    "cuda_initialized": false,
+    "artifact_sha256": "055a08aac813bddded98833c24271a35575091dca1f54b48c7fc3793e6bc82a2",
+    "uses_existing_public_FullModelResidualPredictor": true
+  },
+  "cache_repair": {
+    "status": "passed",
+    "updates": [
+      {
+        "operation": "all_gather_dim-1_ndims2",
+        "added_rows": 31,
+        "new_max_batch_or_requests": 64,
+        "operation_model_sha256": "9413db545ba8afbd34df1a0e79955b98d469e3c3a1ca1fc697b460bb3b5e3f1d",
+        "old_csv_sha256": "b4e075e955bc526fe43ef095f70b8ea0b509d4f4296c9825bb079d868d226f16",
+        "new_csv_sha256": "42e8d451cfe82236edd9529e233d76fd99d4add577eb15086597cb517e4aec10",
+        "old_bytes_exact_prefix": true,
+        "method": "Frozen existing operation RF.predict; no new measurements or fit; extrapolation beyond measured/profiled coverage"
+      },
+      {
+        "operation": "Attention_decode_7946b591",
+        "added_rows": 7967,
+        "new_max_batch_or_requests": 64,
+        "operation_model_sha256": "5546c28bd8de2f06ed78623ccbc8fa7e5d5b55693831371e2c3188fd26f14044",
+        "old_csv_sha256": "bfe2753ce7e4aa64164779eb3c18bc13308483cc7a7a2477340c962339b59d41",
+        "new_csv_sha256": "ab618615bdc7e6165c7bd94423ac8c3edcc32607d3ed35bb758270d3572d97a1",
+        "old_bytes_exact_prefix": true,
+        "method": "Frozen existing operation RF.predict; no new measurements or fit; extrapolation beyond measured/profiled coverage"
+      }
+    ],
+    "old_baseline_id": "2e4179d09ff9cc4e8f13aabfaa484da350ed512cfed3adf48406cee43585947a",
+    "new_baseline_id": "8810fe0f238898af7fe6ddf616330f161ea1a82f81d24cff0b9c5775558b9ef7",
+    "training_baseline_predictions_exactly_unchanged": true,
+    "training_targets_exactly_unchanged": true,
+    "all_control_and_candidate_tree_values_thresholds_and_trends_exactly_unchanged": true,
+    "hyperparameters_and_policies_unchanged": true,
+    "used_test_latency_labels": false,
+    "new_gpu_runs": 0,
+    "original_cache_unchanged": true,
+    "note": "Structural coverage failure discovered before any final model score. Added only missing operation predictions from existing frozen OP forests in a private cache, replayed training residuals under a new identity, and refit fixed models to verify exact equivalence. Final GPU data not recollected or used for selection."
+  },
+  "candidate_promoted": false
+}

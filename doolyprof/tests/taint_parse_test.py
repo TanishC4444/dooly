@@ -320,6 +320,26 @@ def test_generator_builds_tensor_list_on_request_sweep():
         assert tuple(out.shape) == (1 + params["num_requests"],)
 
 
+def _cpu_shape_allocations():
+    """Exercise shape generation without turning these unit tests into GPU runs."""
+    import torch
+    from contextlib import ExitStack
+    from unittest.mock import patch
+    original_randn = torch.randn
+    original_randint = torch.randint
+
+    def on_cpu(fn):
+        def allocate(*args, **kwargs):
+            kwargs["device"] = "cpu"
+            return fn(*args, **kwargs)
+        return allocate
+
+    stack = ExitStack()
+    stack.enter_context(patch.object(torch, "randn", on_cpu(original_randn)))
+    stack.enter_context(patch.object(torch, "randint", on_cpu(original_randint)))
+    return stack
+
+
 def test_offset_label_parsed_and_swept():
     import torch
     from doolyprof.profiler.input_generator import InputGenerator
@@ -335,7 +355,8 @@ def test_offset_label_parsed_and_swept():
     # the offset is part of what the op computes on, so it is in the signature
     assert module._semantic_params_list()[0].get("input0_dim0_offset") == 1
     gen = InputGenerator(module, max_num_request=4, max_num_token=256, test_counts=3)
-    tensors, _ = gen._create_tensor_inputs_from_params({"num_tokens": 32, "num_requests": 3})
+    with _cpu_shape_allocations():
+        tensors, _ = gen._create_tensor_inputs_from_params({"num_tokens": 32, "num_requests": 3})
     assert [tuple(x.shape) for x in tensors] == [(4,), (32, 8)], [tuple(x.shape) for x in tensors]
     assert gen._sweep_int_list([6, 60, 8], 32, 3) == [4, 32, 8]
 
@@ -358,7 +379,8 @@ def test_gathered_comm_dim_is_tokens_times_world_size():
                                        trace_input_dims=[[144, 2048]], trace_input_dtypes=["c10::BFloat16"])
     module = ModuleInfo(module_name="combine", operation_name="combine", inputs=inputs)
     gen = InputGenerator(module, max_num_request=4, max_num_token=256, test_counts=3)
-    tensors, _ = gen._create_tensor_inputs_from_params({"num_tokens": 32, "num_requests": 3})
+    with _cpu_shape_allocations():
+        tensors, _ = gen._create_tensor_inputs_from_params({"num_tokens": 32, "num_requests": 3})
     assert tuple(tensors[0].shape) == (64, 2048), tuple(tensors[0].shape)
 
 

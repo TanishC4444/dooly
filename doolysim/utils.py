@@ -106,6 +106,7 @@ class SimulationStep:
     # Request states
     waiting_count: int
     running_count: int
+    timing: Optional[Dict] = None
 
 
 class SimulationResult:
@@ -113,6 +114,7 @@ class SimulationResult:
 
     def __init__(self):
         self.steps: List[SimulationStep] = []
+        self.timing_metadata: Dict = {}
         self.total_requests: int = 0
         self.total_steps: int = 0
         self.total_tokens_generated: int = 0
@@ -317,6 +319,8 @@ class SimulationResult:
             "output_lens": [t.actual_output_len for t in traces],
         }
 
+        if self.timing_metadata:
+            result['timing_metadata'] = self.timing_metadata
         # Write JSON
         os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
         with open(output_path, 'w') as f:
@@ -374,6 +378,8 @@ class SimulationResult:
                 "finished_req_ids": step.finished_req_ids,
                 "preempted_req_ids": step.preempted_req_ids,
             }
+            if step.timing is not None:
+                step_info['timing'] = step.timing
             batch_data.append(step_info)
 
         # Write JSON
@@ -381,6 +387,9 @@ class SimulationResult:
         with open(output_path, 'w') as f:
             json.dump(batch_data, f, indent=2)
 
+        if self.timing_metadata:
+            with open(output_path + '.metadata.json', 'w') as f:
+                json.dump(self.timing_metadata, f, indent=2)
         print(f"Exported batch composition to {output_path}")
 
 

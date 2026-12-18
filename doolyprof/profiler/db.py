@@ -392,6 +392,8 @@ def init_schema(conn):
             PRIMARY KEY (run_uid, name)
         )
     """)
+    from doolyprof.calibration.records import init_schema as init_calibration_schema
+    init_calibration_schema(conn)
     conn.commit()
 
 

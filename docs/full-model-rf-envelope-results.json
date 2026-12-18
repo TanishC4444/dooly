@@ -1,0 +1,155 @@
+{
+  "status": "complete_no_candidate_promoted",
+  "decision": "Keep previous uncertainty RF unchanged; neither tested stricter policy met the no-accuracy-loss requirement on untouched data.",
+  "diagnosis": {
+    "remaining_regressions": 45,
+    "wrong_direction": 33,
+    "overshoots": 12,
+    "by_phase": {
+      "decode": 36,
+      "mixed": 7,
+      "prefill": 2
+    },
+    "method_weaknesses": [
+      "Bias adjustment could amplify an already-wrong correction",
+      "Correlated nearby steps could dominate empirical risk estimates",
+      "OOF errors of smaller fold models were mixed with final-reference OOS errors"
+    ]
+  },
+  "first_test": {
+    "workloads": 20,
+    "states": 112,
+    "observations": 498,
+    "observation_mape": {
+      "padded_base": 2.9535617534707077,
+      "incumbent": 1.4963856579256662,
+      "envelope": 1.5529759915349222
+    },
+    "phase_balanced_mape": {
+      "padded_base": 4.694017008073866,
+      "incumbent": 2.020884148343448,
+      "envelope": 2.008065313050258
+    },
+    "regressions": {
+      "incumbent": {
+        "worse_than_baseline": 19,
+        "material_gt_0_5": 17,
+        "worst_added_error_points": 3.166787206884902,
+        "mean_positive_added_error": 0.19823420146960444
+      },
+      "envelope": {
+        "worse_than_baseline": 13,
+        "material_gt_0_5": 11,
+        "worst_added_error_points": 1.1925838968140066,
+        "mean_positive_added_error": 0.0879520289970666
+      }
+    },
+    "contract": {
+      "new_baseline_regressions": 0,
+      "harm_increases": 0,
+      "already_good_states_losing_some_gain": 8
+    }
+  },
+  "independent_confirmation": {
+    "workloads": 12,
+    "states": 63,
+    "observations": 324,
+    "observation_mape": {
+      "padded_base": 1.978501458304,
+      "incumbent": 1.0531640186059255,
+      "envelope": 1.1216993480434598
+    },
+    "phase_balanced_mape": {
+      "padded_base": 3.7953822512238418,
+      "incumbent": 1.6231187898065031,
+      "envelope": 1.7944944925953705
+    },
+    "phases": {
+      "decode": {
+        "padded_base": 0.748586726390409,
+        "incumbent": 0.6968314750814121,
+        "envelope": 0.6968314750814121
+      },
+      "mixed": {
+        "padded_base": 2.3388502179729382,
+        "incumbent": 1.824723109606336,
+        "envelope": 2.3388502179729382
+      },
+      "prefill": {
+        "padded_base": 8.298709809308178,
+        "incumbent": 2.347801784731761,
+        "envelope": 2.347801784731761
+      }
+    },
+    "regressions": {
+      "incumbent": {
+        "worse_than_baseline": 29,
+        "material_gt_0_5": 9,
+        "worst_added_error_points": 1.8557859022506409,
+        "mean_positive_added_error": 0.2397777933132339
+      },
+      "envelope": {
+        "worse_than_baseline": 26,
+        "material_gt_0_5": 6,
+        "worst_added_error_points": 0.9468925712047339,
+        "mean_positive_added_error": 0.1801401012316924
+      }
+    },
+    "contract": {
+      "new_baseline_regressions": 0,
+      "harm_increases": 0,
+      "already_good_states_losing_some_gain": 5
+    },
+    "comparison": {
+      "delta_phase_balanced_mape_points": 0.17137570278886738,
+      "interval_95": [
+        0.0,
+        0.27048961682158573
+      ],
+      "clusters": 3,
+      "valid_resamples": 10000,
+      "grouping": "Connected workload components sharing exact scheduler states",
+      "limitation": "Few clusters; uncertainty is descriptive"
+    },
+    "cpu_cost": {
+      "calls": 63,
+      "median_ms": 35.129887983202934,
+      "mean_ms": 37.610261497782574
+    }
+  },
+  "structural_result": "All new predictions lie between baseline and incumbent. Therefore no new baseline-regressing states or increases of positive added error are possible, for any actual positive time. This does not guarantee no loss of previous gains or improved mean accuracy.",
+  "reuse_audit": {
+    "status": "passed",
+    "sources": {
+      "dooly-rf-final-cycle": {
+        "clean_records_validated": 750,
+        "saved_values_exactly_match": true,
+        "predictions_sha256": "ea449f5a3d0fb468f69688f2de8ceb8371292614a7b40767942045b2763660ea"
+      },
+      "dooly-rf-uncertainty-cycle": {
+        "clean_records_validated": 669,
+        "saved_values_exactly_match": true,
+        "predictions_sha256": "e3cf79016f98570d9c9a7faa87b3692043d690dacb05cb140b85afbf7a7a7111"
+      }
+    }
+  },
+  "api_check": {
+    "status": "passed",
+    "representative_cases": 7,
+    "max_difference_ms": 0.0,
+    "baseline_identity_recomputed_matches": true,
+    "missing_profile_rejected": true,
+    "cuda_initialized": false,
+    "refitted": false,
+    "api_sha256": "6c242e93f04f5712edd174e9e3dcd9c10f70a5edbd3d655c89849676cc6e1ae4",
+    "frozen_gate_sha256": "e5025551e4a84d0b85309a4f4a4c77c4d50e37c5ffd7e40a7e44bebf4798a12e"
+  },
+  "synthetic_contract_tests_passed": 5,
+  "random_independent_actual_runtime_property_checks": 300,
+  "baseline_id": "8810fe0f238898af7fe6ddf616330f161ea1a82f81d24cff0b9c5775558b9ef7",
+  "confirmation_model_sha256": "de35b14bf784bf32247083df2d3fbed551363255dffcabd5fa01ecd3481b1419",
+  "incumbent_model_sha256": "9205e2b6e34d71a9f0289cf8430efee4cfd5c753ffa6e8bfdb8118302d524071",
+  "padding": true,
+  "fingerprints": true,
+  "promoted": false
+}

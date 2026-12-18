@@ -110,7 +110,8 @@ class RequestStream:
 def make_request(self, config: RequestConfig):
     """Create a request object."""""
     request_block_hasher = self.llm.llm_engine.engine_core.engine_core.request_block_hasher
-    sampling_params = SamplingParams(max_tokens=config.max_tokens)
+    options = dict(temperature=0, ignore_eos=True, detokenize=False) if getattr(self, 'full_model_timing', None) else {}
+    sampling_params = SamplingParams(max_tokens=config.max_tokens, **options)
     req = Request(
         request_id=config.request_id,
         prompt_token_ids=config.prompt_token_ids,

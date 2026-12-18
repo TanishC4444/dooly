@@ -263,6 +263,8 @@ def export_db(db_path, out_dir):
         _write_json(os.path.join(folder, "runs.json"), {"runs": sorted(
             (_run_entry(runs[i]) for i in comm_runs.get(folder, ())), key=lambda r: (r["started_at"], r["run_uid"]))})
         _write_run_files(files_con, folder, {runs[i]["run_uid"] for i in comm_runs.get(folder, ())}, done)
+    from doolyprof.calibration.records import export_records
+    done['calibration_measurements'] = export_records(con, os.path.join(out_dir, 'calibration', 'records.jsonl'))
     con.close()
     return done
 
@@ -404,6 +406,8 @@ def import_tree(tree_dir, db_path):
             folder = os.path.join(comm, topology, engine)
             if os.path.isdir(folder):
                 _import_communication(con, folder, topology, engine, done)
+    from doolyprof.calibration.records import import_records
+    done['calibration_measurements'] = import_records(con, os.path.join(tree_dir, 'calibration', 'records.jsonl'))
     con.commit()
     con.close()
     return done
@@ -464,7 +468,7 @@ def verify_tree(tree_dir):
             return [f"does not import: {type(e).__name__}: {e}"], {}
         export_db(os.path.join(tmp, "check.db"), os.path.join(tmp, "export"))
         problems = []
-        for sub in ("compute", "communication"):
+        for sub in ("compute", "communication", "calibration"):
             ours, theirs = os.path.join(tmp, "export", sub), os.path.join(tree_dir, sub)
             mine = {os.path.relpath(os.path.join(r, f), ours) for r, _, fs in os.walk(ours) for f in fs}
             given = {os.path.relpath(os.path.join(r, f), theirs) for r, _, fs in os.walk(theirs) for f in fs}

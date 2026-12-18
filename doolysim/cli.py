@@ -42,6 +42,12 @@ def main():
                        help="Path to profiling database "
                             "(or set DOOLYSIM_DB_PATH env var)")
 
+    parser.add_argument('--full-model-rf', help='Verified full-model engine-step RF bundle (trusted local pickle)')
+    parser.add_argument('--rf-allow-extrapolation', action='store_true', help='Allow RF outside calibration feature bounds')
+    parser.add_argument('--model-path', help='Local checkpoint/config path; --model retains the profiled model identity')
+    parser.add_argument('--block-size', type=int, default=16)
+    parser.add_argument('--num-gpu-blocks-override', type=int)
+
     # vLLM configuration
     parser.add_argument("--max-num-seqs", type=int, default=256,
                        help="Maximum number of sequences")
@@ -182,11 +188,20 @@ def main():
     print(f"DB path: {args.db_path}")
     print()
 
+    if args.rf_allow_extrapolation and not args.full_model_rf:
+        parser.error('--rf-allow-extrapolation requires --full-model-rf')
+    runtime_args = {}
+    if args.full_model_rf:
+        runtime_args.update(async_scheduling=False, enable_chunked_prefill=True, block_size=args.block_size)
+    if args.num_gpu_blocks_override is not None:
+        runtime_args['num_gpu_blocks_override'] = args.num_gpu_blocks_override
+
     # Create simulator first (so we have tokenizer for loading dataset)
     simulator = DoolySim(
         step_duration_ms=args.fallback_duration_ms,
         model=args.model,
         args={
+            **runtime_args,
             "max_model_len": args.max_model_len,
             "gpu_memory_utilization": args.gpu_mem_util,
             "max_num_seqs": args.max_num_seqs,
@@ -203,6 +218,9 @@ def main():
         engine=args.engine,
         tensor_parallel_size=args.tp,  # Set TP size for profiling and simulation
         cpu_overhead=args.cpu_overhead_ms,
+        full_model_rf=args.full_model_rf,
+        rf_allow_extrapolation=args.rf_allow_extrapolation,
+        model_path=args.model_path,
     )
 
     simulator.dump_config()

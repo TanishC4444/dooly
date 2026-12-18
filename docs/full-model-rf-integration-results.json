@@ -1,0 +1,150 @@
+{
+  "status": "passed",
+  "label": "Real current CPU DoolySim scheduling; reused independent clean synchronized GPU labels, post-hoc workload subset",
+  "summary": {
+    "bounded": {
+      "workloads": 34,
+      "steps": 235,
+      "baseline_mape": 8.426904158276804,
+      "rf_mape": 2.584584330135741,
+      "regressing_workloads": 0
+    },
+    "extrapolation": {
+      "workloads": 34,
+      "steps": 235,
+      "baseline_mape": 8.426904158276804,
+      "rf_mape": 1.2223449751190263,
+      "regressing_workloads": 0
+    },
+    "simultaneous_batches": {
+      "bounded": {
+        "workloads": 21,
+        "baseline_mape": 8.64845410291933,
+        "rf_mape": 2.455261532144738,
+        "regressing_workloads": 0
+      },
+      "extrapolation": {
+        "workloads": 21,
+        "baseline_mape": 8.64845410291933,
+        "rf_mape": 1.3561838167943563,
+        "regressing_workloads": 0
+      }
+    },
+    "prediction_cpu_ms": {
+      "count": 470,
+      "median": 26.993879000656307,
+      "maximum": 40.15624686144292
+    }
+  },
+  "cpu_double_count_check": "10000 ms injected admission/output timings per call; predictions unchanged",
+  "cuda_initialized": false,
+  "new_GPU_runs": 0,
+  "seconds": 27.384390343911946,
+  "binding": {
+    "binding": {
+      "original_artifact_sha256": "d6336929b17e2d5c3595ca370db7afff9e92fed468116152620006171b2d485a",
+      "original_baseline_id": "ad5ab19cd8de0fccd93b8f4fa0df99dff8aa66fe822059173c68fc78489bf453",
+      "current_baseline_id": "a66c9e5bd0d305b4ebb1523a1bee5658dca8a14035f8d664023d18665d02d12e",
+      "variant": "full",
+      "calibration_records": 556,
+      "distinct_states": 175,
+      "max_baseline_difference_ms": 0.0,
+      "method": "Exact calibration baseline and native dispatcher replay; frozen forest unchanged"
+    },
+    "identity": {
+      "schema_version": 1,
+      "padding": true,
+      "deployment_key": "10fec6119ba1d2d37f8d38a8165f22ab18d68a5d3aa275b952c64657e74ddc13",
+      "capture_sizes": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56,
+        64,
+        72,
+        80,
+        88,
+        96,
+        104,
+        112,
+        120,
+        128,
+        136,
+        144,
+        152,
+        160,
+        168,
+        176,
+        184,
+        192,
+        200,
+        208,
+        216,
+        224,
+        232,
+        240,
+        248,
+        256,
+        272,
+        288,
+        304,
+        320,
+        336,
+        352,
+        368,
+        384,
+        400,
+        416,
+        432,
+        448,
+        464,
+        480,
+        496,
+        512
+      ],
+      "operation_keys": [
+        "aten::linear_13723a0f",
+        "aten::linear_9480745a",
+        "aten::linear_2ddecdea",
+        "aten::linear_b4621842"
+      ],
+      "cache_sha256": "3924e86ad2bc216f707e0e45600078cec8350211235f4937bee3fed8ec10dd43",
+      "inventory_sha256": "891d577d1a5b169bcc64a6617b5793dadef480bf64834e48300399ee8f5cc027",
+      "simulator_source": {
+        "commit": "unavailable",
+        "python_tree_sha256": "70cb7eef8c078d6a588bddc6625209f6700a03775c122447c3670e464cc23d16"
+      },
+      "timing_cache_provenance": "Existing operation tables retain their own provenance; separate full-model probes do not relabel legacy operation timings"
+    }
+  },
+  "code": {
+    "base_commit": "2bda6db0d1bcacb3caf2f5bb8f118a20cd5f167a",
+    "branch": "padding-update",
+    "modified_working_tree": true
+  },
+  "runtime_bundle_sha256": "0624a19120eafe8d9a20473a9f2e3d3a0b3da200558b1de7cd9ea7866d673211",
+  "cli_smoke": {
+    "passed": true,
+    "requests_completed": 1,
+    "output_tokens": 4,
+    "calibrated_steps": 4,
+    "added_cpu_ms": 0
+  },
+  "verification": {
+    "focused_tests_passed": 41,
+    "focused_subtests_passed": 26,
+    "full_suite": {
+      "passed": 331,
+      "subtests_passed": 154,
+      "warnings": 16,
+      "seconds": 132.51
+    }
+  },
+  "scope": "Sum of complete synchronized real-model engine steps; held-out saved workloads, excluding whole workloads with any training-state overlap; no asynchronous serving or new untouched-test claim"
+}

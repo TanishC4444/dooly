@@ -1,0 +1,229 @@
+{
+  "model": "Qwen/Qwen3-32B",
+  "checkpoint": "Qwen/Qwen3-32B",
+  "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+  "tp": 2,
+  "dtype": "bfloat16",
+  "backend": "FLASHINFER",
+  "warmups": 2,
+  "repeats": 3,
+  "token_id": 264,
+  "padding_operation_keys": [
+    "aten::linear_13723a0f",
+    "aten::linear_9480745a",
+    "aten::linear_2ddecdea",
+    "aten::linear_b4621842"
+  ],
+  "engine_args": {
+    "max_model_len": 16384,
+    "max_num_seqs": 256,
+    "max_num_batched_tokens": 8192,
+    "num_gpu_blocks_override": 10000,
+    "block_size": 16,
+    "gpu_memory_utilization": 0.9
+  },
+  "workloads": [
+    {
+      "name": "prompt-128",
+      "requests": [
+        {
+          "prompt_tokens": 128,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-257",
+      "requests": [
+        {
+          "prompt_tokens": 257,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-512",
+      "requests": [
+        {
+          "prompt_tokens": 512,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-768",
+      "requests": [
+        {
+          "prompt_tokens": 768,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-1024",
+      "requests": [
+        {
+          "prompt_tokens": 1024,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-1536",
+      "requests": [
+        {
+          "prompt_tokens": 1536,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-2048",
+      "requests": [
+        {
+          "prompt_tokens": 2048,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-3072",
+      "requests": [
+        {
+          "prompt_tokens": 3072,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-4096",
+      "requests": [
+        {
+          "prompt_tokens": 4096,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "prompt-6144",
+      "requests": [
+        {
+          "prompt_tokens": 6144,
+          "output_tokens": 4
+        }
+      ]
+    },
+    {
+      "name": "mixed-context128-prompt257",
+      "requests": [
+        {
+          "prompt_tokens": 128,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 257,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    },
+    {
+      "name": "mixed-context128-prompt1024",
+      "requests": [
+        {
+          "prompt_tokens": 128,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 1024,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    },
+    {
+      "name": "mixed-context512-prompt257",
+      "requests": [
+        {
+          "prompt_tokens": 512,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 257,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    },
+    {
+      "name": "mixed-context512-prompt1024",
+      "requests": [
+        {
+          "prompt_tokens": 512,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 1024,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    },
+    {
+      "name": "mixed-context1024-prompt257",
+      "requests": [
+        {
+          "prompt_tokens": 1024,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 257,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    },
+    {
+      "name": "mixed-context1024-prompt1024",
+      "requests": [
+        {
+          "prompt_tokens": 1024,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 1024,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    },
+    {
+      "name": "mixed-context2048-prompt257",
+      "requests": [
+        {
+          "prompt_tokens": 2048,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 257,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    },
+    {
+      "name": "mixed-context2048-prompt1024",
+      "requests": [
+        {
+          "prompt_tokens": 2048,
+          "output_tokens": 6
+        },
+        {
+          "prompt_tokens": 1024,
+          "output_tokens": 2,
+          "arrival_step": 2
+        }
+      ]
+    }
+  ]
+}

@@ -34,7 +34,10 @@ class DoolySim:
         device: Optional[str] = None,  # GPU of the measurements (default: the database's only one)
         engine: Optional[str] = None,  # serving engine and version of the measurements (default: the only one)
         cpu_overhead: float = 10.0,
-        use_actual_process_outputs: bool = True  # Use actual vLLM process_outputs for CPU overhead
+        use_actual_process_outputs: bool = True,  # Use actual vLLM process_outputs for CPU overhead
+        full_model_rf: Optional[str] = None,
+        rf_allow_extrapolation: bool = False,
+        model_path: Optional[str] = None,
     ):
         cache_dir = cache_dir or os.environ.get("DOOLYSIM_CACHE_DIR")
         db_path = db_path or os.environ.get("DOOLYSIM_DB_PATH")
@@ -42,9 +45,22 @@ class DoolySim:
             raise ValueError("cache_dir must be provided (or set DOOLYSIM_CACHE_DIR env var)")
         if db_path is None:
             raise ValueError("db_path must be provided (or set DOOLYSIM_DB_PATH env var)")
+        self.full_model_timing = None
+        if full_model_rf:
+            if cpu_overhead != 0:
+                raise ValueError('Full-model RF includes CPU work; --cpu-overhead-ms must be zero')
+            if args.get('async_scheduling', False):
+                raise ValueError('Full-model RF currently requires synchronous scheduling')
+            args = dict(args, async_scheduling=False, enable_chunked_prefill=True)
+            from ..full_model_runtime import FullModelStepTiming
+            self.full_model_timing = FullModelStepTiming(
+                full_model_rf, db_path, cache_dir, allow_extrapolation=rf_allow_extrapolation)
+        elif rf_allow_extrapolation:
+            raise ValueError('Extrapolation requires a full-model RF bundle')
+        self.tensor_parallel_size = tensor_parallel_size
         self.cpu_overhead = cpu_overhead
         self.use_actual_process_outputs = use_actual_process_outputs
-        self.llm= emulate_init(model=model, args=args)
+        self.llm= emulate_init(model=model_path or model, args=args)
         self.tokenizer = self.llm.get_tokenizer()
         self.vllm_config = self.llm.llm_engine.vllm_config
 
@@ -76,7 +92,7 @@ class DoolySim:
         # dtype and KV-cache dtype come from the emulated engine's resolved
         # config (the same values vLLM would run with), so the predictor picks
         # the profiled_models row of exactly this deployment.
-        self.latency_estimator = SimulationPredictor(
+        self.latency_estimator = self.full_model_timing.base if self.full_model_timing else SimulationPredictor(
             model_name=model,
             backend=backend,
             tensor_parallel_size=tensor_parallel_size,
@@ -90,6 +106,9 @@ class DoolySim:
             device=device,
             engine=engine,
         )
+
+        if self.full_model_timing:
+            self.full_model_timing.validate_simulator(self)
 
         # Tracking (all in milliseconds)
         self.request_arrival_times_ms: Dict[str, float] = {}
@@ -139,6 +158,8 @@ class DoolySim:
             import traceback
             print(f"Error estimating process_outputs overhead: {e}")
             print(f"Traceback: {traceback.format_exc()}")
+            if self.full_model_timing:
+                raise RuntimeError('Full-model simulation output processing failed') from e
             # Fallback to fixed overhead
             return self.cpu_overhead if has_prefill else 0.0
 
@@ -171,15 +192,28 @@ class DoolySim:
             request_stream: Iterator[RequestConfig],
             max_steps: int = 10000,
             verbose: bool = False,
+            arrival_steps: Optional[Dict[str, int]] = None,
         ) -> SimulationResult:
             result = SimulationResult()
+            if self.full_model_timing:
+                result.timing_metadata = self.full_model_timing.metadata()
             all_requests = list(request_stream)
-            all_requests.sort(key=lambda r: r.arrival_time)
+            if arrival_steps is not None:
+                if (set(arrival_steps) != {r.request_id for r in all_requests}
+                        or any(type(v) is not int or v < 0 for v in arrival_steps.values())):
+                    raise ValueError('arrival_steps must give a nonnegative step for every request')
+                if not self.full_model_timing:
+                    raise ValueError('Step arrivals require the full-model calibration timing protocol')
+                all_requests.sort(key=lambda r: arrival_steps[r.request_id])
+                result.timing_metadata['arrival_protocol'] = 'scheduled-engine-step-index'
+            else:
+                all_requests.sort(key=lambda r: r.arrival_time)
             result.total_requests = len(all_requests)
 
             request_idx = 0
             sim_time_ms = 0.0
             step_id = 1
+            admission_step = 0
 
             if verbose:
                 print(f"Starting simulation with {len(all_requests)} requests")
@@ -190,13 +224,16 @@ class DoolySim:
                 # 1. Add any requests that have arrived by this time
                 process_input_times = []
                 current_time_ms = sim_time_ms
-                while request_idx < len(all_requests) and all_requests[request_idx].arrival_time * 1000.0 <= current_time_ms:
+                while request_idx < len(all_requests) and (
+                        arrival_steps[all_requests[request_idx].request_id] <= admission_step
+                        if arrival_steps is not None else
+                        all_requests[request_idx].arrival_time * 1000.0 <= current_time_ms):
                     req_config = all_requests[request_idx]
                     # Use the request's scheduled arrival time, not current sim_time.
                     # This matches vLLM which records metrics.arrival_time as the
                     # scheduled time. Without this, requests that arrive during a
                     # previous step's execution have their wait time excluded from TTFT.
-                    scheduled_arrival_ms = req_config.arrival_time * 1000.0
+                    scheduled_arrival_ms = sim_time_ms if arrival_steps is not None else req_config.arrival_time * 1000.0
                     process_input_ms = self._add_request(req_config, result, scheduled_arrival_ms)
                     process_input_times.append(process_input_ms)
                     if verbose:
@@ -213,7 +250,10 @@ class DoolySim:
                 if not self.scheduler.has_requests():
                     # No requests yet, advance time to next arrival
                     if request_idx < len(all_requests):
-                        sim_time_ms = all_requests[request_idx].arrival_time * 1000.0
+                        if arrival_steps is not None:
+                            admission_step = arrival_steps[all_requests[request_idx].request_id]
+                        else:
+                            sim_time_ms = all_requests[request_idx].arrival_time * 1000.0
                     continue
 
                 # 3. Schedule next batch (Moved up to follow vLLM's step() flow)
@@ -232,6 +272,13 @@ class DoolySim:
 
                 # If nothing scheduled, advance time slightly
                 if sched_output.total_num_scheduled_tokens == 0:
+                    if self.full_model_timing:
+                        if sched_output.preempted_req_ids or self.scheduler.waiting or self.scheduler.running:
+                            raise ValueError('Empty/preempted scheduled step is outside full-model RF scope')
+                        # vLLM's scheduler can report pending finished-ID cleanup after
+                        # the output processor has completed every request. This is
+                        # not a model execution and receives no predicted step time.
+                        continue
                     if request_idx < len(all_requests):
                         sim_time_ms = all_requests[request_idx].arrival_time * 1000.0
                     else:
@@ -244,10 +291,13 @@ class DoolySim:
                 # 5. Estimate the step duration 
                 has_prefill = len(sched_output.scheduled_new_reqs) > 0 or any(sched_output.scheduled_cached_reqs.is_context_phase(req_id) for req_id in sched_output.scheduled_cached_reqs.req_ids)
 
-                gpu_latency_ms = self.latency_estimator.estimate_step_latency(
-                    sched_output=sched_output,
-                    step_id=step_id
-                )
+                step_timing = None
+                if self.full_model_timing:
+                    step_timing = self.full_model_timing.estimate(sched_output, step_id)
+                    gpu_latency_ms = None  # The RF predicts a whole engine step.
+                else:
+                    gpu_latency_ms = self.latency_estimator.estimate_step_latency(
+                        sched_output=sched_output, step_id=step_id)
                 
                 # update scheduler
                 engine_outputs = self.scheduler.update_from_output(sched_output, mock_output)
@@ -258,10 +308,19 @@ class DoolySim:
                 else:
                     process_output_ms = self.cpu_overhead if has_prefill else 0.0
 
-                self.step_duration_ms = gpu_latency_ms + process_output_ms + (sum(process_input_times) if process_input_times else 0.0)
+                if self.full_model_timing:
+                    # engine.step() calibration already includes scheduler/dispatch/output.
+                    # add_request() lies outside that label. Emulator admission time is
+                    # deliberately excluded from this engine-step-only timing protocol.
+                    self.step_duration_ms = step_timing['engine_step_ms']
+                else:
+                    self.step_duration_ms = gpu_latency_ms + process_output_ms + sum(process_input_times)
 
                 if verbose:
-                    print(f"  └─ TIMING: GPU={gpu_latency_ms:.1f}ms, CPU={process_output_ms:.1f}ms, Total={self.step_duration_ms:.1f}ms")
+                    if self.full_model_timing:
+                        print(f"  └─ TIMING: full engine step={self.step_duration_ms:.1f}ms (CPU included)")
+                    else:
+                        print(f"  └─ TIMING: GPU={gpu_latency_ms:.1f}ms, CPU={process_output_ms:.1f}ms, Total={self.step_duration_ms:.1f}ms")
 
                 # 6. Advance simulation time 
                 sim_time_ms += self.step_duration_ms
@@ -323,10 +382,12 @@ class DoolySim:
                     preempted_req_ids=preempted,
                     waiting_count=len(self.scheduler.waiting),
                     running_count=len(self.scheduler.running),
+                    timing=step_timing,
                 )
                 result.steps.append(step_record)
                 
                 step_id += 1
+                admission_step += 1
 
             result.total_steps = step_id
 
