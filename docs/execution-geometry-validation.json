@@ -1,0 +1,191 @@
+{
+  "base_commit": "559c95085942f6ffb0f21c4935d59346dfea6c8d",
+  "flag": {
+    "DOOLY_EXECUTION_FINGERPRINT": "1"
+  },
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "weights": "DoolyProf default dummy-weight operation profiling",
+  "runtime": "vLLM 0.17.1 / PyTorch 2.10.0+cu128",
+  "hardware": "A100 80GB PCIe",
+  "cli_rows": 86,
+  "import_rows": 86,
+  "repeat_unchanged": "Unchanged native rows on CLI repeat 86",
+  "copy": {
+    "checks": [
+      {
+        "new_measured_rows": 14,
+        "pass": true,
+        "scheduled": [
+          "_C::rms_norm",
+          "_C::silu_and_mul"
+        ],
+        "stage": "01-baseline",
+        "total_rows": 14
+      },
+      {
+        "new_measured_rows": 0,
+        "pass": true,
+        "scheduled": [],
+        "stage": "02-repeat",
+        "total_rows": 14
+      },
+      {
+        "new_measured_rows": 7,
+        "pass": true,
+        "scheduled": [
+          "_C::silu_and_mul"
+        ],
+        "stage": "03-copy",
+        "total_rows": 21
+      },
+      {
+        "new_measured_rows": 0,
+        "pass": true,
+        "scheduled": [],
+        "stage": "04-copy-repeat",
+        "total_rows": 21
+      },
+      {
+        "new_measured_rows": 0,
+        "pass": true,
+        "scheduled": [],
+        "stage": "05-restored",
+        "total_rows": 21
+      }
+    ],
+    "pass": true,
+    "scope": "Real-model trace, native resolution of two raw ops, real GPU timings and native DB writes/reuse; copy intervention injected into timed callable and freshly probed, in a test-local raw-op process. Production subprocess orchestration, whole-model modified tracing, Attention, export/import and simulator compatibility are outside this test."
+  },
+  "geometry": {
+    "checks": [
+      {
+        "new_measured_rows": 14,
+        "pass": true,
+        "scheduled": [
+          "_C::rms_norm",
+          "_C::silu_and_mul"
+        ],
+        "stage": "01-baseline",
+        "total_rows": 14
+      },
+      {
+        "new_measured_rows": 0,
+        "pass": true,
+        "scheduled": [],
+        "stage": "02-repeat",
+        "total_rows": 14
+      },
+      {
+        "new_measured_rows": 7,
+        "pass": true,
+        "scheduled": [
+          "_C::silu_and_mul"
+        ],
+        "stage": "03-copy",
+        "total_rows": 21
+      },
+      {
+        "new_measured_rows": 0,
+        "pass": true,
+        "scheduled": [],
+        "stage": "04-copy-repeat",
+        "total_rows": 21
+      },
+      {
+        "new_measured_rows": 0,
+        "pass": true,
+        "scheduled": [],
+        "stage": "05-restored",
+        "total_rows": 21
+      }
+    ],
+    "pass": true,
+    "scope": "Real-model trace, native resolution of two raw ops, real GPU timings and native DB writes/reuse; half_rows intervention injected into timed callable and freshly probed, in a test-local raw-op process. Production subprocess orchestration, whole-model modified tracing, Attention, export/import and simulator compatibility are outside this test."
+  },
+  "signature_evidence": [
+    {
+      "signature": "775345931fc41d5e7c1b8789adda5404e110fd206eb112b8df97aa4df4c2021e",
+      "has_geometry": true
+    },
+    {
+      "signature": "94a8f3d2934fe612c18c76a5a2cff60750acaa2d5af209daa42e9806f65d68f0",
+      "has_geometry": true
+    },
+    {
+      "signature": "a658421a9bd279e94a4916738bfe9b70a8a90cd76a90e1fda59a9b64f2b06843",
+      "has_geometry": true
+    },
+    {
+      "signature": "80abdff3e1ca33e86c9c5a0a8ede0c7a5b441c16c0366f8df9e04be7ebc93ae6",
+      "has_geometry": true
+    },
+    {
+      "signature": "29c5340b678fb619c9195ced41b112bfb64a9f7e96d987621f664f61ac000462",
+      "has_geometry": true
+    },
+    {
+      "signature": "971a964eaea9c5fcc4298c8571d1346e6997532cc8e5272a1753426e133dfb76",
+      "has_geometry": true
+    },
+    {
+      "signature": "d4a74cd44ac373f182d0b6795c661162b913e623568e3eb061dd2162c54cc682",
+      "has_geometry": true
+    },
+    {
+      "signature": "a4acddbd4967ce8b5021b2d7ba0144a9b211a84f1ebf38eb7df8ac5cef0093ec",
+      "has_geometry": true
+    },
+    {
+      "signature": "8d4cd6f204536319481accf4a5fecc575bdd937edb2b96e944c81ae5b09564cd",
+      "has_geometry": true
+    },
+    {
+      "signature": "fe72ec811400ea9bbfe07ebd0030ef2296d84d28ab11d14c93951a3a3f1d46dd",
+      "has_geometry": true
+    },
+    {
+      "signature": "04a2b3219667fc978f6d5a5e40e3351a00e3412efffe929e1ff2d3ef0c9d642e",
+      "has_geometry": true
+    },
+    {
+      "signature": "d21f8e66878e58fe1f2e5d215a6af727a8fa131a00e10399a77d39f0a20e8887",
+      "has_geometry": true
+    },
+    {
+      "signature": "3e9404c34425a411a5f437e7e941fca336d6637db4fa9ddc742b1e8b8a5a4ad7",
+      "has_geometry": true
+    },
+    {
+      "signature": "1611c27ed49de682a9e0e3c879f8a9a2128483e9e85af5d925a1937e691abdfd",
+      "has_geometry": true
+    },
+    {
+      "signature": "a996d0652aa7361fd64e8d7b14934c500dcf2ee879092887b1494b17c46e7bef",
+      "has_geometry": true
+    }
+  ],
+  "verify": "[dooly] /mnt/nfs/tchauhan/dooly-geometry-workflow/export is valid: 1 deployment(s), 86 result rows, 0 collective rows, 3 run files",
+  "tests": "57 passed, 1 warning, 108 subtests passed in 11.59s",
+  "limits": [
+    "Normal CLI subprocess smoke/reuse and export/import run separately from the controlled geometry intervention.",
+    "Changed native callable uses the integration runner in its own process, not normal raw-op subprocess orchestration.",
+    "No full model modified-forward correctness or padded simulator prediction experiment.",
+    "GPU0 became busy before geometry gate; failed attempt retained and successful gate ran on idle GPU1."
+  ],
+  "source_sha256": {
+    "doolyprof/profiler/execution.py": "d2c4425d112f7260357faf25167e93baf83d795b76bd521bceb3611a90dffa81",
+    "doolyprof/profiler/module.py": "0a45371182b49047ce67812c1d0ccf52811d8a51ca6f250fe9f119378312bf1e",
+    "doolyprof/tests/native_execution_integration.py": "3f13708c6d0191742ac5b8ed38b96ed819194a33e75659d7ab019eec9262401c"
+  },
+  "cpu_ci": {
+    "python": "3.12",
+    "passed": 139,
+    "log": "fingerprint-remaining-study/geometry-ci.log"
+  },
+  "controlled_checks": {
+    "geometry_unit_tests": 5,
+    "raw_trace_replay": 63,
+    "new_raw_trace_db_decisions": "baseline measured, changed geometry measured, repeat/restoration reused"
+  }
+}

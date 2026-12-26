@@ -24,6 +24,7 @@ jobs:
         run: >-
           python -m pytest
           doolyprof/tests/execution_fingerprint_test.py
+          doolyprof/tests/execution_geometry_test.py
           doolyprof/tests/execution_noninterference_test.py
           doolyprof/tests/execution_broad_check_test.py
           doolyprof/tests/native_execution_integration_test.py

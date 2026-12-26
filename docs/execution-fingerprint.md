@@ -16,8 +16,8 @@ between independent streams do not fragment identity.
 
 Excluded: CPU wrapper names, Python bookkeeping, enclosing model/module names,
 timestamps/durations, memory addresses, process/thread/correlation/stream IDs,
-launch grid/block geometry, and version strings. CPU ancestry/External IDs are
-used only to attribute device work. Untainted casts/copies are included when
+and version strings. Schema v2 includes observed kernel grid/block dimensions.
+CPU ancestry/External IDs are used only to attribute device work. Untainted casts/copies are included when
 their device launches descend from the timed anchor. Unrelated siblings outside
 that boundary are excluded. Compile scopes use the containing MODULE when that
 is what the profiler replays, including copy work around the compiled region.
@@ -162,7 +162,8 @@ Optional `--trace PATH --model MODEL` reuses an existing matching model trace.
    orders device work per stream, canonicalizes the stream sequences, and hashes
    the description. GPU wall-clock overlap is not ownership.
 3. `ModuleInfo.execution_key()` computes or validates the record. Its return value
-   is `("execution-v1", digest)`. A saved strict record stays strict after JSON/IPC
+   is `("execution-v2", digest)` for new captures. Saved schema-v1 records retain
+   their original `execution-v1` identity. A saved strict record stays strict after JSON/IPC
    even if a receiving process has the environment switch off; switching off does
    not discard evidence already attached to a record. Fresh unguarded records
    retain the original five-field semantic signature when the feature is off.
@@ -286,3 +287,11 @@ bundled in this PR. The focused Python 3.10/3.12 CPU workflow also passed on
 `d4d8c857f60d20d3aeb98a0fc7faa70153d69d27`.
 See [Evidence and sources](execution-fingerprint-evidence.md) for exact scope,
 source references and remaining validation limits.
+
+## Launch geometry schema v2
+
+New captures include observed grid/block dimensions for each attributed kernel
+launch. Saved v1 records retain their own cache namespace. The completed CLI,
+reuse, native geometry, export/import and regression checks are documented in
+[execution geometry validation](execution-geometry-validation.md), including
+limitations from value-dependent SiLU and MoE timing.

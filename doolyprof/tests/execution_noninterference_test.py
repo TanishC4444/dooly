@@ -101,7 +101,7 @@ class NoninterferenceTest(unittest.TestCase):
     def test_missing_or_corrupt_evidence_fails_instead_of_reusing(self):
         i = info()
         signature(i)
-        for mutate in (lambda r: r.update(schema_version=2),
+        for mutate in (lambda r: r.update(schema_version=999),
                        lambda r: r.pop("sha256"),
                        lambda r: r["probe"].update(inputs=[])):
             changed = copy.deepcopy(i)

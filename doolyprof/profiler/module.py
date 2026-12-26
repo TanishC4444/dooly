@@ -75,9 +75,10 @@ class ModuleInfo:
         record = dict(self.execution_fingerprint)
         recorded_hash = record.pop("sha256", None)
         digest = hashlib.sha256(canonical_json(record).encode()).hexdigest()
-        if record.get("schema_version") != 1 or recorded_hash != digest:
+        version = record.get("schema_version")
+        if version not in (1, 2) or recorded_hash != digest:
             raise ValueError("Invalid execution fingerprint record")
-        return ("execution-v1", digest)
+        return (f"execution-v{version}", digest)
 
     # Convenience properties for accessing hierarchy info
     @property

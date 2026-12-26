@@ -51,20 +51,23 @@ def transition(before, after, expected_new_signatures):
     return len(added)
 
 
-def wrapped_callable(original, add_copy):
+def wrapped_callable(original, add_copy, intervention="copy"):
     def call(*args, **kwargs):
         if not add_copy:
             return original(*args, **kwargs)
         # This test targets the known two-tensor silu_and_mul contract:
-        # output first, input last. Clone INPUT, preserving output mutation.
+        # output first, input last. Intervene only inside this timed boundary.
         import torch
         if kwargs or len(args) != 2 or not all(isinstance(x, torch.Tensor) for x in args):
             raise RuntimeError("Unexpected silu_and_mul contract; refusing an ambiguous copy injection")
+        if intervention == "half_rows":
+            rows = max(1, args[1].shape[0] // 2)
+            return original(args[0][:rows], args[1][:rows])
         return original(args[0], args[1].clone())
     return call
 
 
-def probe(module, original, add_copy, folder):
+def probe(module, original, add_copy, folder, intervention="copy"):
     import torch
     from doolyprof.profiler.input_generator import InputGenerator
     from doolyprof.profiler.profiler import prepare_op_args
@@ -73,7 +76,7 @@ def probe(module, original, add_copy, folder):
                                test_counts=1, dtype=torch.bfloat16)
     inputs, _ = generator._create_tensor_inputs_from_params({"num_tokens": 32, "num_requests": 1})
     args, kwargs = prepare_op_args(original, module.operation_name, inputs)
-    call = wrapped_callable(original, add_copy)
+    call = wrapped_callable(original, add_copy, intervention)
     def describe(value):
         if isinstance(value, torch.Tensor):
             return {"shape": list(value.shape), "dtype": str(value.dtype),
@@ -89,11 +92,12 @@ def probe(module, original, add_copy, folder):
         for _ in range(10):
             call(*args, **kwargs)
         torch.cuda.synchronize()
-        # Verify the injected clone preserves the op's numerical output here.
+        # Verify the intervention preserves values on every row it computes.
         original(*args, **kwargs)
         expected = args[0].clone()
         call(*args, **kwargs)
-        if not torch.equal(expected, args[0]):
+        rows = max(1, args[1].shape[0] // 2) if add_copy and intervention == "half_rows" else args[1].shape[0]
+        if not torch.equal(expected[:rows], args[0][:rows]):
             raise AssertionError("Controlled copy changed output values")
         for repeat in range(2):
             with torch.profiler.profile(
@@ -156,7 +160,7 @@ def stage(a, root, trace, label, add_copy):
     records = {}
     for module, callable_obj in resolved:
         records[module.operation_name] = probe(module, callable_obj,
-                                               add_copy and module.operation_name == TARGET, folder)
+                                               add_copy and module.operation_name == TARGET, folder, a.intervention)
     model.to_profile_resolved = resolved
     profiler = Profiler(output_path=str(folder / "profile.csv"), db_path=str(dbpath),
                         workload_mode="vidur", attention_backend="FLASH_ATTN", flash_attn_version=2,
@@ -174,12 +178,12 @@ def stage(a, root, trace, label, add_copy):
     def profile_raw(module, model, callable_obj, *args, **kwargs):
         if module.operation_name == TARGET:
             calls["target_profile_entries"] += 1
-            callable_obj = wrapped_callable(callable_obj, add_copy)
+            callable_obj = wrapped_callable(callable_obj, add_copy, a.intervention)
         return native_profile(module, model, callable_obj, *args, **kwargs)
     profiler._profile_single_raw_op = profile_raw
     profile_fixed_raw_ops(profiler, model)
     after = snapshot(dbpath)
-    result = {"stage": label, "copy_in_timed_callable": add_copy,
+    result = {"stage": label, "intervention": a.intervention, "intervention_active": add_copy,
               "scheduled": sorted(scheduled), "hashes": hashes, "records": records,
               "device": profiler.device, "engine": profiler.engine,
               "before_rows": len(before), "after_rows": len(after), **calls}
@@ -187,8 +191,10 @@ def stage(a, root, trace, label, add_copy):
     return result, before, after
 
 
-def main():
+def main(default_intervention="copy"):
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--intervention", choices=("copy", "half_rows"), default=default_intervention,
+                   help="Test-only intervention inside the selected native callable")
     p.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
     p.add_argument("--gpu", type=int, default=0, help="Idle physical GPU index; this test uses only one GPU")
     p.add_argument("--trace-max-model-len", type=int, default=512,
@@ -264,15 +270,20 @@ def main():
                         raise AssertionError("Target identity did not follow copy insertion/removal")
                     if add_copy:
                         count = lambda record: sum(len(s) for s in record["streams"])
-                        if count(result["records"][TARGET]) <= count(baseline["records"][TARGET]):
-                            raise AssertionError("Copy probe did not expose additional device work")
+                        if a.intervention == "copy":
+                            if count(result["records"][TARGET]) <= count(baseline["records"][TARGET]):
+                                raise AssertionError("Copy probe did not expose additional device work")
+                        else:
+                            grids = lambda r: [[e.get("grid") for e in stream] for stream in r["streams"]]
+                            if grids(result["records"][TARGET]) == grids(baseline["records"][TARGET]):
+                                raise AssertionError("Internal row slice did not change observed launch grid")
                 stages.append(result)
                 checks.append({"stage": label, "pass": True, "new_measured_rows": new_rows,
                                "total_rows": len(after), "scheduled": sorted(expected)})
                 write(root / "report.json", {"pass": False, "status": "running", "checks": checks})
             write(root / "report.json", {"pass": True, "checks": checks,
                   "scope": "Real-model trace, native resolution of two raw ops, real GPU timings and native DB writes/reuse; "
-                           "copy injected into timed callable and freshly probed, in a test-local raw-op process. "
+                           f"{a.intervention} intervention injected into timed callable and freshly probed, in a test-local raw-op process. "
                            "Production subprocess orchestration, whole-model modified tracing, Attention, "
                            "export/import and simulator compatibility are outside this test."})
     except Exception as exc:
@@ -283,7 +294,7 @@ def main():
         if logfile.exists():
             print("\nLast log lines:\n" + "\n".join(logfile.read_text(errors="replace").splitlines()[-40:]))
         raise SystemExit(1)
-    print("PASS: baseline measured; identical run reused; internal copy remeasured; copy repeat reused; restored execution reused.")
+    print(f"PASS: baseline measured; repeat reused; {a.intervention} remeasured; intervention repeat reused; restored execution reused.")
     print(f"Report: {root / 'report.json'}\nLog: {root / 'native.log'}")
 
 

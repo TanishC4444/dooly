@@ -35,6 +35,10 @@ def _input_description(inp):
 def _device_description(event):
     kind = event.args.get("execution_kind", event.cat)
     out = {"kind": kind, "name": event.name}
+    if kind == "kernel":
+        for key in ("grid", "block"):
+            if key in event.args:
+                out[key] = event.args[key]
     if kind in ("gpu_memcpy", "gpu_memset"):
         for key in ("bytes", "Bytes"):
             if key in event.args:
@@ -48,9 +52,9 @@ def describe_execution(anchor, probe):
 
     Device streams are compared as a multiset of ordered event sequences:
     arbitrary stream IDs and inter-stream scheduling are not identities. Event
-    multiplicity and per-stream order ARE retained. CPU names, timings, launch
-    geometry and raw correlation IDs are not hashed. The existing parser must
-    have attributed the work; do not silently fall back to an empty fingerprint.
+    multiplicity and per-stream order ARE retained. Observed grid/block
+    geometry is hashed. CPU names, timings and raw correlation IDs are not.
+    The existing parser must have attributed the work; do not silently fall back to an empty fingerprint.
     """
     if anchor is None:
         raise ValueError("Execution fingerprint needs an attributed trace anchor")
@@ -80,7 +84,7 @@ def describe_execution(anchor, probe):
         for events in streams.values()
     ]
     sequences.sort(key=canonical_json)
-    record = {"schema_version": 1, "probe": probe, "streams": sequences}
+    record = {"schema_version": 2, "probe": probe, "streams": sequences}
     record["sha256"] = hashlib.sha256(canonical_json(record).encode()).hexdigest()
     return record
 

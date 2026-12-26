@@ -34,6 +34,19 @@ class NativeIntegrationChecks(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 transition({}, altered, {"changed"})
 
+    def test_geometry_intervention_preserves_selected_rows(self):
+        import torch
+        shapes = []
+        def op(out, inp):
+            shapes.append(tuple(inp.shape))
+            out.copy_(inp * 2)
+        x = torch.arange(32, dtype=torch.float32).reshape(8, 4)
+        out = torch.full_like(x, -1)
+        wrapped_callable(op, True, "half_rows")(out, x)
+        self.assertEqual(shapes, [(4, 4)])
+        self.assertTrue(torch.equal(out[:4], x[:4] * 2))
+        self.assertTrue(torch.equal(out[4:], torch.full_like(x[4:], -1)))
+
     def test_copy_changes_storage_but_preserves_input_and_output(self):
         import torch
         storage = []

@@ -76,7 +76,7 @@ class ExecutionFingerprintTest(unittest.TestCase):
             child.dur = 999
             child.pid, child.tid = 400, 900
             child.external_id = 876
-            child.args.update(stream=123, device=5, grid=[100, 1, 1])
+            child.args.update(stream=123, device=5)
         self.assertEqual(signature(a), signature(b))
 
     def test_probe_workload_is_scoped(self):
