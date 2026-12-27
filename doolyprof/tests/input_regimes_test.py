@@ -100,6 +100,56 @@ class RegimeTests(unittest.TestCase):
                 silu(1, 256, h)
 
 
+class SiLUObservationTests(unittest.TestCase):
+    """Synthetic CPU contracts; native GPU evidence is reported separately."""
+
+    def test_dense_fast_path_preserves_existing_record_and_input(self):
+        import torch
+        from doolyprof.profiler.input_regimes import observe_silu
+
+        for dtype in (torch.float16, torch.bfloat16):
+            for width in (1536, 4864, 8192):
+                x = torch.full((4, width * 2), 0.5, dtype=dtype)
+                before = x.clone()
+                self.assertEqual(
+                    observe_silu(x), silu(4, width, [[[0] * 8, 4 * width // 256]])
+                )
+                self.assertTrue(torch.equal(before, x))
+                x[:, width:].zero_()
+                self.assertEqual(observe_silu(x), observe_silu(before))
+
+    def test_zero_branch_keeps_component_identity_and_warp_presence(self):
+        import torch
+        from doolyprof.profiler.input_regimes import observe_silu
+
+        x = torch.ones((2, 512), dtype=torch.float16)
+        x[0, 0] = 0
+        x[1, 1] = 0
+        before = x.clone()
+        self.assertEqual(
+            observe_silu(x),
+            silu(
+                2, 256, [[[32, 0, 0, 0, 0, 0, 0, 0], 1], [[0, 32, 0, 0, 0, 0, 0, 0], 1]]
+            ),
+        )
+        self.assertTrue(torch.equal(before, x))
+
+    def test_invalid_activation_domain_still_fails_closed(self):
+        import torch
+        from doolyprof.profiler.input_regimes import observe_silu
+
+        for dtype in (torch.float16, torch.bfloat16):
+            for value in (float("nan"), float("inf"), -float("inf"), 81, -81):
+                x = torch.ones((1, 512), dtype=dtype)
+                x[0, 0] = value
+                with self.assertRaisesRegex(ValueError, "value domain"):
+                    observe_silu(x)
+        x = torch.ones((1, 512), dtype=torch.bfloat16)
+        x[0, 0] = 1e-40
+        with self.assertRaisesRegex(ValueError, "value domain"):
+            observe_silu(x)
+
+
 class IntegrationTests(unittest.TestCase):
     def test_schema_and_sqlite_reuse_follow_work_key_not_recipe(self):
         import json, sqlite3, tempfile

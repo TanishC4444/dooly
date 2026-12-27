@@ -87,11 +87,21 @@ def observe_silu(tensor):
     if combined % 512:
         raise ValueError("SiLU vec128 adapter requires width divisible by 256")
     a = tensor[:, : combined // 2]
-    valid = torch.isfinite(a) & (a.abs() <= 80)
-    valid &= (a == 0) | (a.abs() >= torch.finfo(torch.float32).tiny)
-    if not bool(valid.all()):
+    absolute = a.abs()
+    zero = a == 0
+    valid = torch.isfinite(a) & (absolute <= 80)
+    valid &= zero | (absolute >= torch.finfo(torch.float32).tiny)
+    # Real held-out activations overwhelmingly take this path. One bounded
+    # host read checks the domain and zero presence before constructing any
+    # histogram. Preserve exactly the existing key/recipe in both branches.
+    in_domain, has_zero = torch.stack((valid.all(), zero.any())).cpu().tolist()
+    if not in_domain:
         raise ValueError("SiLU outside validated finite normal/zero value domain")
-    zeros = (a == 0).reshape(rows, -1, 32, 8).any(-2)
+    if not has_zero:
+        return _silu_record(
+            rows, combined // 2, [[[0] * 8, rows * (combined // 2) // 256]]
+        )
+    zeros = zero.reshape(rows, -1, 32, 8).any(-2)
     codes = (zeros * torch.tensor([1 << i for i in range(8)], device=a.device)).sum(-1)
     counts = torch.bincount(codes.flatten(), minlength=256).cpu().tolist()
     histogram = [

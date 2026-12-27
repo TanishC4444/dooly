@@ -29,7 +29,9 @@ and database export, and cannot reuse legacy v1/v2 timings.
 
 ### Native `_C::silu_and_mul`
 
-The supported activation width is 1536, FP16 or BF16, with 1–512 physical rows.
+The supported activation widths are 1536, 4864 and 8192, FP16 or BF16, with
+1–512 physical rows. The added widths have held-out real-input validation; see
+[the follow-up report](execution-input-regimes-heldout.md).
 Only the activation half is summarized; zeroing the multiplier half alone does
 not change this key. Inputs must be contiguous and finite, bounded by absolute
 value 80, and normal at FP32 precision or zero. Unsupported values fail capture.
@@ -77,9 +79,11 @@ are profiled; routing distributions are not extrapolated to other token counts.
 These are **diagnostic tracing adapters**, not serving-time instrumentation.
 SiLU scans the activation half and MoE reduces existing router IDs into counts.
 They require synchronous host reads during tracing. On the measured environment,
-the nine SiLU collector conditions took median wall times of **392–580 µs**
+the original nine SiLU collector conditions took median wall times of **392–580 µs**
 per capture, with 134–1,636-byte key descriptions. This cost must not be
 described as free or as an inexpensive hook for every serving operation.
+The follow-up adds a same-key dense fast path, with its separate overhead
+measurements in [the held-out report](execution-input-regimes-heldout.md).
 
 Summary collection is separately annotated. Its CPU operations and associated
 GPU events are removed by CPU scope and launch-correlation identities before
@@ -90,7 +94,7 @@ it cannot silently write fallback event timings under the same key.
 
 The finite validation below supports these adapters, not exact latency
 certification for arbitrary data. It does not establish a general input policy,
-other SiLU widths, other quantizers/backends, other MoE layouts, native FP8 GEMM,
+SiLU widths beyond the three listed above, other quantizers/backends, other MoE layouts, native FP8 GEMM,
 or asynchronous serving correctness. Rare inputs and untested routing/value
 regimes can still require further evidence.
 

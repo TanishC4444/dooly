@@ -88,11 +88,11 @@ def capture(module, args, kwargs):
                         plain, _, _ = strip_taints(args, kwargs)
                         if not plain or not isinstance(plain[0], torch.Tensor):
                             raise ValueError("No supported SiLU tensor input")
-                        if plain[0].shape[-1] != 3072 or not (
+                        if plain[0].shape[-1] not in (3072, 9728, 16384) or not (
                             1 <= plain[0].shape[0] <= 512
                         ):
                             raise ValueError(
-                                "SiLU capture is validated at activation width 1536 and up to 512 rows"
+                                "SiLU capture is validated at activation widths 1536/4864/8192 and up to 512 rows"
                             )
                         record = observe_silu(plain[0])
                     else:

@@ -1,0 +1,4945 @@
+{
+  "baseline_commit": "6e5e94e73708fc2c9246b3bae66cc6cd8e3b2854",
+  "scope": "Real graph-resident runtime input capture and isolated native graph timings; CPU comparator/SQLite audit fed GPU evidence; no simulator, RF recalibration or whole-model accuracy claim",
+  "flags": {
+    "DOOLY_EXECUTION_FINGERPRINT": "1",
+    "DOOLY_INPUT_REGIMES": "1"
+  },
+  "models": {
+    "smol17": {
+      "states": 234,
+      "natural": 66,
+      "padded_natural": 21,
+      "numerics_passed": 234,
+      "median_abs_recipe_error_pct": 0.43681032952739285,
+      "max_abs_recipe_error_pct": 7.170393851787116,
+      "gt_5pct": 3,
+      "gt_10pct": 0,
+      "natural_max_abs_recipe_error_pct": 3.0565422399872366,
+      "physical_rows": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        17,
+        33,
+        68,
+        147,
+        195,
+        289,
+        387,
+        485,
+        512
+      ],
+      "actual_capture_sizes": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32
+      ]
+    },
+    "olmo1": {
+      "states": 234,
+      "natural": 66,
+      "padded_natural": 21,
+      "numerics_passed": 234,
+      "median_abs_recipe_error_pct": 0.4130186973936967,
+      "max_abs_recipe_error_pct": 7.306754446495212,
+      "gt_5pct": 2,
+      "gt_10pct": 0,
+      "natural_max_abs_recipe_error_pct": 2.1404032514957594,
+      "physical_rows": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        17,
+        33,
+        68,
+        147,
+        195,
+        289,
+        387,
+        485,
+        512
+      ],
+      "actual_capture_sizes": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32
+      ]
+    },
+    "qwen-awq": {
+      "states": 234,
+      "natural": 66,
+      "padded_natural": 21,
+      "numerics_passed": 234,
+      "median_abs_recipe_error_pct": 0.3574553284039217,
+      "max_abs_recipe_error_pct": 7.136430239192116,
+      "gt_5pct": 2,
+      "gt_10pct": 0,
+      "natural_max_abs_recipe_error_pct": 2.869193229543532,
+      "physical_rows": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        17,
+        33,
+        68,
+        147,
+        195,
+        289,
+        387,
+        485,
+        512
+      ],
+      "actual_capture_sizes": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32
+      ]
+    },
+    "moe": {
+      "states": 66,
+      "natural": 66,
+      "padded_natural": 21,
+      "numerics_passed": 66,
+      "median_abs_recipe_error_pct": 0.231560113395185,
+      "max_abs_recipe_error_pct": 1.758145877380124,
+      "gt_5pct": 0,
+      "gt_10pct": 0,
+      "natural_max_abs_recipe_error_pct": 1.758145877380124,
+      "physical_rows": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        17,
+        33,
+        68,
+        147,
+        195,
+        289,
+        387,
+        485,
+        512
+      ],
+      "actual_capture_sizes": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32
+      ]
+    }
+  },
+  "candidates": {
+    "v2": {
+      "accepted": false,
+      "reason": "More >5% recipe misses on both held-out width-8192 models than existing key; no threshold change",
+      "smol17": {
+        "states": 234,
+        "max_abs_error_pct": 8.265610260587186,
+        "gt_5pct": 16,
+        "gt_10pct": 0
+      },
+      "olmo1": {
+        "states": 234,
+        "max_abs_error_pct": 8.25240591662919,
+        "gt_5pct": 16,
+        "gt_10pct": 0
+      },
+      "qwen-awq": {
+        "states": 234,
+        "max_abs_error_pct": 5.414728579432393,
+        "gt_5pct": 1,
+        "gt_10pct": 0
+      }
+    },
+    "pairs": {
+      "accepted": false,
+      "reason": "More >5% recipe misses on both held-out width-8192 models than existing key; no threshold change",
+      "smol17": {
+        "states": 234,
+        "max_abs_error_pct": 8.72741594178228,
+        "gt_5pct": 6,
+        "gt_10pct": 0
+      },
+      "olmo1": {
+        "states": 234,
+        "max_abs_error_pct": 8.73848756419533,
+        "gt_5pct": 6,
+        "gt_10pct": 0
+      },
+      "qwen-awq": {
+        "states": 234,
+        "max_abs_error_pct": 6.446103905978773,
+        "gt_5pct": 3,
+        "gt_10pct": 0
+      }
+    }
+  },
+  "overhead": {
+    "fastpath": {
+      "passed": true,
+      "conditions": 90,
+      "actual_record_equality_checks": 198,
+      "domain_checks": 12,
+      "groups": {
+        "dense": {
+          "baseline_median_us": 432.4530018493533,
+          "candidate_median_us": 230.87282897904515,
+          "median_change_pct": -46.32395544823248,
+          "max_condition_change_pct": 3.147936102716198
+        },
+        "sparse": {
+          "baseline_median_us": 569.7304732166231,
+          "candidate_median_us": 595.6371896900237,
+          "median_change_pct": 2.296035764642479,
+          "max_condition_change_pct": 32.1353334733788
+        },
+        "tail": {
+          "baseline_median_us": 440.2102204039693,
+          "candidate_median_us": 451.73190301284194,
+          "median_change_pct": 2.729011269032111,
+          "max_condition_change_pct": 18.03071062134085
+        }
+      }
+    },
+    "fastpath-repeat": {
+      "passed": true,
+      "conditions": 90,
+      "actual_record_equality_checks": 198,
+      "domain_checks": 12,
+      "groups": {
+        "dense": {
+          "baseline_median_us": 409.7860655747354,
+          "candidate_median_us": 219.50341761112213,
+          "median_change_pct": -46.36511278835465,
+          "max_condition_change_pct": -45.68521593295992
+        },
+        "sparse": {
+          "baseline_median_us": 503.7194932810962,
+          "candidate_median_us": 508.00421740859747,
+          "median_change_pct": 2.7285449687644348,
+          "max_condition_change_pct": 4.127915276684879
+        },
+        "tail": {
+          "baseline_median_us": 420.210650190711,
+          "candidate_median_us": 424.3114381097257,
+          "median_change_pct": 3.181311515651497,
+          "max_condition_change_pct": 4.667900202150577
+        }
+      }
+    },
+    "smol17-clean-serving": {
+      "output_tokens_match": true,
+      "instrumentation": "No tracer or diagnostic hooks installed",
+      "workloads": {
+        "heldout-b3-p65": {
+          "pairs": 8,
+          "median_change_pct": 0.2705730991127919,
+          "max_change_pct": 1.2619985679226176,
+          "min_change_pct": -1.3033029957577824
+        },
+        "heldout-delayed-mixed": {
+          "pairs": 8,
+          "median_change_pct": -0.19857328887498138,
+          "max_change_pct": 1.974545791618687,
+          "min_change_pct": -2.1982210243320144
+        }
+      }
+    },
+    "olmo1-clean-serving": {
+      "output_tokens_match": true,
+      "instrumentation": "No tracer or diagnostic hooks installed",
+      "workloads": {
+        "heldout-b3-p65": {
+          "pairs": 8,
+          "median_change_pct": -0.3708797616406412,
+          "max_change_pct": 3.635813785248909,
+          "min_change_pct": -2.361476296580134
+        },
+        "heldout-delayed-mixed": {
+          "pairs": 8,
+          "median_change_pct": 0.5670471165477919,
+          "max_change_pct": 47.00539900316416,
+          "min_change_pct": -1.7735094757854952
+        }
+      }
+    },
+    "moe_collector_median_range_us": [
+      121.72199785709381,
+      131.54547195881605
+    ]
+  },
+  "workflows": {
+    "smol17": {
+      "passed": true,
+      "rows": 84,
+      "v3_signatures": 1,
+      "repeat_added_rows": 0,
+      "old_rows_unchanged": true,
+      "export_verify_import": true,
+      "input_keys": [
+        {
+          "execution": {
+            "input_regime": {
+              "domain": "finite_abs_le_80_fp32_normals_or_zero",
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ],
+              "kind": "silu_vec128_warp_paths_v1"
+            },
+            "probe": {
+              "input_strides": [
+                [
+                  8192,
+                  1
+                ],
+                [
+                  16384,
+                  1
+                ]
+              ],
+              "inputs": [
+                {
+                  "dtype": "c10::BFloat16",
+                  "shape": [
+                    36,
+                    8192
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "c10::BFloat16",
+                  "shape": [
+                    36,
+                    16384
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "e88b91ff768d489e5b0570e547a8771d448773a104734e45d8dc24129d3673d1",
+            "streams": [
+              [
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    36,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "domain": "finite_abs_le_80_fp32_normals_or_zero",
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ],
+              "kind": "silu_vec128_warp_paths_v1"
+            },
+            "kind": "silu_packed_warps",
+            "recipe": {
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1152
+                ]
+              ]
+            },
+            "rows": 36,
+            "version": 1,
+            "width": 8192
+          },
+          "theta_timing": null
+        }
+      ]
+    },
+    "olmo1": {
+      "passed": true,
+      "rows": 91,
+      "v3_signatures": 1,
+      "repeat_added_rows": 0,
+      "old_rows_unchanged": true,
+      "export_verify_import": true,
+      "input_keys": [
+        {
+          "execution": {
+            "input_regime": {
+              "domain": "finite_abs_le_80_fp32_normals_or_zero",
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ],
+              "kind": "silu_vec128_warp_paths_v1"
+            },
+            "probe": {
+              "input_strides": [
+                [
+                  8192,
+                  1
+                ],
+                [
+                  16384,
+                  1
+                ]
+              ],
+              "inputs": [
+                {
+                  "dtype": "c10::BFloat16",
+                  "shape": [
+                    36,
+                    8192
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "c10::BFloat16",
+                  "shape": [
+                    36,
+                    16384
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "e88b91ff768d489e5b0570e547a8771d448773a104734e45d8dc24129d3673d1",
+            "streams": [
+              [
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    36,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "domain": "finite_abs_le_80_fp32_normals_or_zero",
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ],
+              "kind": "silu_vec128_warp_paths_v1"
+            },
+            "kind": "silu_packed_warps",
+            "recipe": {
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1152
+                ]
+              ]
+            },
+            "rows": 36,
+            "version": 1,
+            "width": 8192
+          },
+          "theta_timing": null
+        }
+      ]
+    },
+    "moe": {
+      "passed": true,
+      "rows": 102,
+      "v3_signatures": 12,
+      "repeat_added_rows": 0,
+      "old_rows_unchanged": true,
+      "export_verify_import": true,
+      "input_keys": [
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 85
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "b945734a1e5a5ebb8d994dfd5fb7466ba8769f026f83077bf3e81c904d869ba1",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 85
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                10,
+                10,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                30,
+                10,
+                0,
+                0,
+                0,
+                20,
+                0,
+                10,
+                0,
+                0,
+                10,
+                10,
+                0,
+                20,
+                0,
+                10,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                20,
+                0,
+                10,
+                0,
+                10,
+                20,
+                0,
+                0,
+                10,
+                10,
+                0,
+                0,
+                0,
+                10,
+                30,
+                0,
+                10,
+                30,
+                10,
+                0,
+                30,
+                10,
+                0,
+                0,
+                10,
+                10,
+                20,
+                30,
+                10,
+                10,
+                10,
+                0,
+                0,
+                10,
+                0,
+                10,
+                0,
+                0,
+                30,
+                0,
+                10,
+                0,
+                20,
+                0,
+                10,
+                0,
+                10,
+                10,
+                10,
+                0,
+                0,
+                0,
+                10,
+                10,
+                10,
+                20,
+                10,
+                10,
+                20,
+                60,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                40,
+                0,
+                0,
+                50,
+                0,
+                0,
+                0,
+                0,
+                10,
+                20,
+                0,
+                0,
+                0,
+                10,
+                0,
+                10,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 78
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "d4db12bb62beb206aa947e051884337abd653fbac6204241aef99a476e8193ba",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 78
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                10,
+                0,
+                0,
+                10,
+                10,
+                0,
+                20,
+                0,
+                30,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                10,
+                10,
+                40,
+                60,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                40,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                10,
+                0,
+                10,
+                30,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                90,
+                0,
+                0,
+                10,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                20,
+                0,
+                0,
+                0,
+                30,
+                0,
+                30,
+                50,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                10,
+                0,
+                10,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                20,
+                0,
+                0,
+                50,
+                0,
+                0,
+                0,
+                20,
+                10,
+                0,
+                0,
+                60
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 76
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "553ff153b318155e65445c804754fd079952d933d105aea0ea831ae8a1d25081",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 76
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                10,
+                10,
+                30,
+                10,
+                0,
+                0,
+                0,
+                30,
+                10,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                70,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                110,
+                0,
+                10,
+                20,
+                60,
+                0,
+                20,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                10,
+                10,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                50,
+                0,
+                0,
+                10,
+                40,
+                0,
+                0,
+                0,
+                10,
+                80,
+                30,
+                0,
+                0,
+                10,
+                0,
+                10,
+                50,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                10,
+                0,
+                10,
+                0,
+                10,
+                10,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                40
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 75
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "a4f257c93e106af728d817e00126d09b23ae4548beb73893b1a41971c502f3e5",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 75
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                10,
+                100,
+                0,
+                30,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                40,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                40,
+                0,
+                0,
+                0,
+                10,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                90,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                30,
+                0,
+                10,
+                10,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                10,
+                10,
+                0,
+                10,
+                70,
+                0,
+                0,
+                0,
+                10,
+                10,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                10,
+                10,
+                40,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                60,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                50,
+                60,
+                0,
+                0,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 79
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "fa0a44538c09fed8d7d3d63b34f82839706db2f889230a1f7cb7b8e6ccb02c99",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 79
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                10,
+                0,
+                0,
+                0,
+                100,
+                0,
+                0,
+                0,
+                60,
+                10,
+                0,
+                0,
+                10,
+                110,
+                0,
+                10,
+                20,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                20,
+                0,
+                20,
+                10,
+                10,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                46,
+                10,
+                0,
+                10,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                30,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                10,
+                0,
+                10,
+                10,
+                0,
+                40,
+                0,
+                20,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                10,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                50,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                40,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                30,
+                30,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 72
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "b7cb72e9eb5ef9fc205ceb1c813bf47384e2e59d850815fc834b60c188d1fc09",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 72
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                80,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                20,
+                10,
+                0,
+                0,
+                110,
+                0,
+                10,
+                0,
+                36,
+                0,
+                90,
+                0,
+                0,
+                90,
+                0,
+                0,
+                0,
+                0,
+                100,
+                14,
+                10,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                110,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                50,
+                10,
+                0,
+                0,
+                11,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                30,
+                10,
+                0,
+                0,
+                0,
+                19,
+                0,
+                10,
+                0,
+                0,
+                10,
+                0,
+                10,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 70
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "5184d73ec0d3f4cf42557c271e4faa2a395f9f053b0033c1dde8ec550d79e51e",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 70
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                40,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                40,
+                0,
+                60,
+                0,
+                0,
+                0,
+                90,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                110,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                110,
+                0,
+                0,
+                30,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                20,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                40,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                100,
+                110,
+                0,
+                10,
+                10,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 73
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "a5293c07a9032b8328e793d09d8d36f765bd1bf86a079a41a6aa622de37840b5",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 73
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                110,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                30,
+                41,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                68,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                50,
+                0,
+                30,
+                70,
+                0,
+                0,
+                0,
+                6,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                30,
+                50,
+                0,
+                0,
+                0,
+                30,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                30,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                40,
+                0,
+                30,
+                40,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                40
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 77
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "0392bcfe76108be50974fa0b6be86c079add1066efaeedb88a5394fe174add6f",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 77
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                0,
+                50,
+                0,
+                16,
+                0,
+                10,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                100,
+                0,
+                10,
+                20,
+                20,
+                0,
+                10,
+                0,
+                0,
+                70,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                20,
+                80,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                10,
+                10,
+                0,
+                20,
+                30,
+                40,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                14,
+                0,
+                0,
+                10,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                50,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                110,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 74
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "4f36d4441f7fdff4f0cb5c4cd2b7fd2280ac4dd14fe2b67138a37a0cad3f574e",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 74
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                0,
+                10,
+                10,
+                0,
+                0,
+                20,
+                10,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                50,
+                0,
+                0,
+                10,
+                10,
+                30,
+                0,
+                30,
+                0,
+                0,
+                10,
+                0,
+                80,
+                0,
+                0,
+                10,
+                110,
+                0,
+                0,
+                0,
+                0,
+                0,
+                80,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                40,
+                30,
+                20,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                10,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                20,
+                30,
+                0,
+                10,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                30,
+                0,
+                100,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 81
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "b86a75e39aab60688f3cfd6caae871162878deba67dd927f54aa3e13e6c1eefa",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 81
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                20,
+                19,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                10,
+                0,
+                50,
+                110,
+                30,
+                0,
+                10,
+                0,
+                10,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                19,
+                0,
+                0,
+                0,
+                0,
+                0,
+                28,
+                30,
+                0,
+                0,
+                10,
+                10,
+                0,
+                10,
+                0,
+                0,
+                70,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                20,
+                0,
+                0,
+                30,
+                40,
+                0,
+                0,
+                20,
+                10,
+                0,
+                0,
+                0,
+                11,
+                29,
+                0,
+                1,
+                0,
+                2,
+                10,
+                0,
+                20,
+                0,
+                0,
+                10,
+                8,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                21,
+                0,
+                50,
+                0,
+                0,
+                0,
+                0,
+                10,
+                72,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                20,
+                0,
+                10,
+                20,
+                0,
+                0,
+                0,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        },
+        {
+          "execution": {
+            "input_regime": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 71
+            },
+            "probe": {
+              "inputs": [
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    2048
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "torch.bfloat16",
+                  "shape": [
+                    120,
+                    128
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "51a9793d5419dc281b86e823a42aed29ba6d4bfe701f773c6d844843d5aeca6a",
+            "streams": [
+              [
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    15,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::topkGating<8, 128, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    240,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul> >(int, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    1024,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    2,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+                },
+                {
+                  "block": [
+                    256,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    4,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    96,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    960,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                },
+                {
+                  "block": [
+                    128,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    324,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void marlin_moe_wna16::Marlin<1125899906909960l, 2814749767172868l, 1125899906909960l, 1125899906909960l, 128, 1, 8, 4, false, 4, 8, false>(int4 const*, int4 const*, int4*, int4*, int4 const*, float const*, int4 const*, unsigned short const*, int4 const*, int const*, int const*, int const*, int const*, float const*, int, bool, int, int, int, int, int*, bool, bool, bool)"
+                },
+                {
+                  "block": [
+                    32,
+                    4,
+                    1
+                  ],
+                  "grid": [
+                    480,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void at::native::reduce_kernel<128, 4, at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8> >(at::native::ReduceOp<c10::BFloat16, at::native::func_wrapper_t<c10::BFloat16, at::native::sum_functor<c10::BFloat16, float, c10::BFloat16>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, c10::BFloat16, 4, 8>)"
+                },
+                {
+                  "bytes": 491520,
+                  "kind": "gpu_memcpy",
+                  "name": "Memcpy DtoD (Device -> Device)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "block_m": 16,
+              "experts": 128,
+              "kind": "marlin_moe_tiles_v1",
+              "router_work": "preserved_v1",
+              "top_k": 8,
+              "total_tiles": 71
+            },
+            "kind": "marlin_moe",
+            "recipe": {
+              "counts": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                20,
+                0,
+                10,
+                0,
+                38,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                60,
+                0,
+                0,
+                0,
+                30,
+                0,
+                0,
+                0,
+                40,
+                0,
+                72,
+                10,
+                0,
+                0,
+                40,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                80,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                100,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                20,
+                0,
+                60,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                110,
+                10,
+                30,
+                0,
+                10,
+                0,
+                0,
+                0,
+                20,
+                0,
+                16,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "top_k": 8
+            },
+            "rows": 120,
+            "version": 1
+          },
+          "theta_timing": null
+        }
+      ]
+    },
+    "qwen-awq": {
+      "passed": true,
+      "rows": 77,
+      "v3_signatures": 1,
+      "repeat_added_rows": 0,
+      "old_rows_unchanged": true,
+      "export_verify_import": true,
+      "input_keys": [
+        {
+          "execution": {
+            "input_regime": {
+              "domain": "finite_abs_le_80_fp32_normals_or_zero",
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ],
+              "kind": "silu_vec128_warp_paths_v1"
+            },
+            "probe": {
+              "input_strides": [
+                [
+                  4864,
+                  1
+                ],
+                [
+                  9728,
+                  1
+                ]
+              ],
+              "inputs": [
+                {
+                  "dtype": "c10::BFloat16",
+                  "shape": [
+                    60,
+                    4864
+                  ],
+                  "type": "Tensor"
+                },
+                {
+                  "dtype": "c10::BFloat16",
+                  "shape": [
+                    60,
+                    9728
+                  ],
+                  "type": "Tensor"
+                }
+              ]
+            },
+            "schema_version": 3,
+            "sha256": "4b3984c9d5a380c393c05acc50a93ccbb2fde956734240ce5f58b7a5f544b72e",
+            "streams": [
+              [
+                {
+                  "block": [
+                    608,
+                    1,
+                    1
+                  ],
+                  "grid": [
+                    60,
+                    1,
+                    1
+                  ],
+                  "kind": "kernel",
+                  "name": "void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bfloat162, &(c10::BFloat16 vllm::silu_kernel<c10::BFloat16>(c10::BFloat16 const&)), &(__nv_bfloat162 vllm::packed_silu_kernel<__nv_bfloat162>(__nv_bfloat162 const&)), true, true, false>(c10::BFloat16*, c10::BFloat16 const*, int)"
+                }
+              ]
+            ]
+          },
+          "input_regime": {
+            "key": {
+              "domain": "finite_abs_le_80_fp32_normals_or_zero",
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ],
+              "kind": "silu_vec128_warp_paths_v1"
+            },
+            "kind": "silu_packed_warps",
+            "recipe": {
+              "histogram": [
+                [
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  1140
+                ]
+              ]
+            },
+            "rows": 60,
+            "version": 1,
+            "width": 4864
+          },
+          "theta_timing": null
+        }
+      ]
+    }
+  },
+  "accepted_changes": [
+    "SiLU same-record dense collector fast path",
+    "SiLU activation-width capture allowlist adds 4864 and 8192"
+  ],
+  "cpu_contracts": {
+    "passed": 157,
+    "python": "3.12.4",
+    "torch": "2.7.1",
+    "suite": "execution-fingerprint CI contract list",
+    "DOOLY_EXECUTION_FINGERPRINT": "1"
+  },
+  "runtime_cpu_contracts": {
+    "passed": 157,
+    "subtests_passed": 149,
+    "python": "3.10",
+    "torch": "2.10.0+cu128",
+    "log": "cpu-contracts-native.log",
+    "log_sha256": "050be583c5388262a59470f47fcb86bb922ff44200390a4ea25fa06b74c4e9b9"
+  },
+  "limitations": [
+    "No cross-model MoE validation; same Qwen3 checkpoint with new layers/prompts",
+    "Existing NUM_REQS/NUM_TOKS taint conflict blocks normal multi-token CLI tracing; all three failed attempts retained",
+    "MoE capture guard remains 32..512 rows; isolated small-row replay is not full CLI decode support",
+    "Sparse SiLU recipe misses and possible cached-timing misses retained",
+    "No new simulator or RF accuracy claim"
+  ],
+  "audit_baseline": {
+    "scope": "actual comparator/SQLite audit with GPU evidence; raw cached-error includes clock/cache variation; matched recipe-error is measured with interleaved native graphs",
+    "summary": {
+      "silu": {
+        "rows": 702,
+        "new_profiles": 140,
+        "reuse_decisions": 562,
+        "recipe_error_gt_5pct": 7,
+        "recipe_error_gt_10pct": 0,
+        "cached_timing_error_gt_5pct": 2,
+        "cached_timing_error_gt_10pct": 0,
+        "new_profiles_with_equivalent_prior_5pct": 81,
+        "new_profiles_with_equivalent_prior_10pct": 90
+      },
+      "moe": {
+        "rows": 66,
+        "new_profiles": 52,
+        "reuse_decisions": 14,
+        "recipe_error_gt_5pct": 0,
+        "recipe_error_gt_10pct": 0,
+        "cached_timing_error_gt_5pct": 1,
+        "cached_timing_error_gt_10pct": 0,
+        "new_profiles_with_equivalent_prior_5pct": 23,
+        "new_profiles_with_equivalent_prior_10pct": 31
+      }
+    }
+  },
+  "audit_natural": {
+    "scope": "actual comparator/SQLite audit with GPU evidence; raw cached-error includes clock/cache variation; matched recipe-error is measured with interleaved native graphs",
+    "summary": {
+      "silu": {
+        "rows": 198,
+        "new_profiles": 28,
+        "reuse_decisions": 170,
+        "recipe_error_gt_5pct": 0,
+        "recipe_error_gt_10pct": 0,
+        "cached_timing_error_gt_5pct": 0,
+        "cached_timing_error_gt_10pct": 0,
+        "new_profiles_with_equivalent_prior_5pct": 0,
+        "new_profiles_with_equivalent_prior_10pct": 0
+      },
+      "moe": {
+        "rows": 66,
+        "new_profiles": 52,
+        "reuse_decisions": 14,
+        "recipe_error_gt_5pct": 0,
+        "recipe_error_gt_10pct": 0,
+        "cached_timing_error_gt_5pct": 1,
+        "cached_timing_error_gt_10pct": 0,
+        "new_profiles_with_equivalent_prior_5pct": 23,
+        "new_profiles_with_equivalent_prior_10pct": 31
+      }
+    }
+  },
+  "audit_final": {
+    "scope": "actual comparator/SQLite audit with GPU evidence; raw cached-error includes clock/cache variation; matched recipe-error is measured with interleaved native graphs",
+    "summary": {
+      "silu": {
+        "rows": 702,
+        "new_profiles": 140,
+        "reuse_decisions": 562,
+        "recipe_error_gt_5pct": 7,
+        "recipe_error_gt_10pct": 0,
+        "cached_timing_error_gt_5pct": 2,
+        "cached_timing_error_gt_10pct": 0,
+        "new_profiles_with_equivalent_prior_5pct": 81,
+        "new_profiles_with_equivalent_prior_10pct": 90
+      },
+      "moe": {
+        "rows": 66,
+        "new_profiles": 52,
+        "reuse_decisions": 14,
+        "recipe_error_gt_5pct": 0,
+        "recipe_error_gt_10pct": 0,
+        "cached_timing_error_gt_5pct": 1,
+        "cached_timing_error_gt_10pct": 0,
+        "new_profiles_with_equivalent_prior_5pct": 23,
+        "new_profiles_with_equivalent_prior_10pct": 31
+      }
+    }
+  },
+  "counterfactual_without_input_key": {
+    "silu": {
+      "cached_error_gt_5pct": 378,
+      "cached_error_gt_10pct": 378,
+      "avoided_gt5_cases_with_new_key": 371,
+      "natural_avoided_gt5_cases": 0
+    },
+    "moe": {
+      "cached_error_gt_5pct": 26,
+      "cached_error_gt_10pct": 12,
+      "avoided_gt5_cases_with_new_key": 25,
+      "natural_avoided_gt5_cases": 25
+    }
+  },
+  "production_guard_moe_audit": {
+    "observations": 27,
+    "new_profiles": 27,
+    "reuse_decisions": 0,
+    "potential_extra_profiles_5pct": 13,
+    "potential_extra_profiles_10pct": 16,
+    "counterfactual_gt5_avoided": 5,
+    "note": "All14 native MoE cache hits and the one 7.32% cached error are below the production 32-row minimum; no within-guard natural cache-hit sample in this sequence"
+  },
+  "provenance": {
+    "baseline_commit": "6e5e94e73708fc2c9246b3bae66cc6cd8e3b2854",
+    "host": "mew1",
+    "models": {
+      "smol17": {
+        "path": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--HuggingFaceTB--SmolLM2-1.7B-Instruct/snapshots/31b70e2e869a7173562077fd711b654946d38674",
+        "shards": [
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--HuggingFaceTB--SmolLM2-1.7B-Instruct/snapshots/31b70e2e869a7173562077fd711b654946d38674/model.safetensors"
+        ],
+        "runtime": {
+          "base_commit": "6e5e94e73708fc2c9246b3bae66cc6cd8e3b2854",
+          "flags": {
+            "DOOLY_EXECUTION_FINGERPRINT": "1",
+            "DOOLY_INPUT_REGIMES": "1"
+          },
+          "model": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--HuggingFaceTB--SmolLM2-1.7B-Instruct/snapshots/31b70e2e869a7173562077fd711b654946d38674",
+          "actual_capture_sizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "compilation_mode": "CompilationMode.NONE",
+          "cudagraph_mode": "FULL_DECODE_ONLY",
+          "scheduler": {
+            "max_model_len": 512,
+            "max_num_seqs": 17,
+            "max_num_batched_tokens": 512,
+            "async": false,
+            "prefix_cache": false
+          },
+          "scope": "instrumented real full-graph input capture; operation replays use actual physical rows; model walltimes excluded"
+        }
+      },
+      "olmo1": {
+        "path": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--allenai--OLMo-2-0425-1B-Instruct/snapshots/48d788eca847d4d7548f375ad03d3c9312f6139e",
+        "shards": [
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--allenai--OLMo-2-0425-1B-Instruct/snapshots/48d788eca847d4d7548f375ad03d3c9312f6139e/model.safetensors"
+        ],
+        "runtime": {
+          "base_commit": "6e5e94e73708fc2c9246b3bae66cc6cd8e3b2854",
+          "flags": {
+            "DOOLY_EXECUTION_FINGERPRINT": "1",
+            "DOOLY_INPUT_REGIMES": "1"
+          },
+          "model": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--allenai--OLMo-2-0425-1B-Instruct/snapshots/48d788eca847d4d7548f375ad03d3c9312f6139e",
+          "actual_capture_sizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "compilation_mode": "CompilationMode.NONE",
+          "cudagraph_mode": "FULL_DECODE_ONLY",
+          "scheduler": {
+            "max_model_len": 512,
+            "max_num_seqs": 17,
+            "max_num_batched_tokens": 512,
+            "async": false,
+            "prefix_cache": false
+          },
+          "scope": "instrumented real full-graph input capture; operation replays use actual physical rows; model walltimes excluded"
+        }
+      },
+      "qwen-awq": {
+        "path": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen2.5-0.5B-Instruct-AWQ/snapshots/db09cd27ead7fee40cdee309693cf83601b9c899",
+        "shards": [
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen2.5-0.5B-Instruct-AWQ/snapshots/db09cd27ead7fee40cdee309693cf83601b9c899/model.safetensors"
+        ],
+        "runtime": {
+          "base_commit": "6e5e94e73708fc2c9246b3bae66cc6cd8e3b2854",
+          "flags": {
+            "DOOLY_EXECUTION_FINGERPRINT": "1",
+            "DOOLY_INPUT_REGIMES": "1"
+          },
+          "model": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen2.5-0.5B-Instruct-AWQ/snapshots/db09cd27ead7fee40cdee309693cf83601b9c899",
+          "actual_capture_sizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "compilation_mode": "CompilationMode.NONE",
+          "cudagraph_mode": "FULL_DECODE_ONLY",
+          "scheduler": {
+            "max_model_len": 512,
+            "max_num_seqs": 17,
+            "max_num_batched_tokens": 512,
+            "async": false,
+            "prefix_cache": false
+          },
+          "scope": "instrumented real full-graph input capture; operation replays use actual physical rows; model walltimes excluded"
+        }
+      },
+      "moe": {
+        "path": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782",
+        "shards": [
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00002-of-00007.safetensors",
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00004-of-00007.safetensors",
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00007-of-00007.safetensors",
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00001-of-00007.safetensors",
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00006-of-00007.safetensors",
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00005-of-00007.safetensors",
+          "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00003-of-00007.safetensors"
+        ],
+        "runtime": {
+          "base_commit": "6e5e94e73708fc2c9246b3bae66cc6cd8e3b2854",
+          "flags": {
+            "DOOLY_EXECUTION_FINGERPRINT": "1",
+            "DOOLY_INPUT_REGIMES": "1"
+          },
+          "model": "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782",
+          "actual_capture_sizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32
+          ],
+          "compilation_mode": "CompilationMode.NONE",
+          "cudagraph_mode": "FULL_DECODE_ONLY",
+          "scheduler": {
+            "max_model_len": 512,
+            "max_num_seqs": 17,
+            "max_num_batched_tokens": 512,
+            "async": false,
+            "prefix_cache": false
+          },
+          "scope": "instrumented real full-graph input capture; operation replays use actual physical rows; model walltimes excluded"
+        }
+      }
+    },
+    "checkpoint_shards": {
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--HuggingFaceTB--SmolLM2-1.7B-Instruct/snapshots/31b70e2e869a7173562077fd711b654946d38674/model.safetensors": {
+        "bytes": 3422777952,
+        "sha256": "f55217be716b6a997b97b9d8d7eb6fad02e00858f5010ec24f64603c3a98a0e8"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--allenai--OLMo-2-0425-1B-Instruct/snapshots/48d788eca847d4d7548f375ad03d3c9312f6139e/model.safetensors": {
+        "bytes": 2969854224,
+        "sha256": "36d044c73655bb904f822915e6294ba3dae8e6e1af5e703e9d452f2d6a3a294f"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen2.5-0.5B-Instruct-AWQ/snapshots/db09cd27ead7fee40cdee309693cf83601b9c899/model.safetensors": {
+        "bytes": 730652248,
+        "sha256": "c50d807b7bed7ff314308972e0f4bcf4e5a70bc60ad88fc7df53940831ed0c1b"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00002-of-00007.safetensors": {
+        "bytes": 4993354584,
+        "sha256": "c35060a9398b98a3dc4f6aca05a8d0e3e9a895a5c0b63087bc3aeee61c30c0ba",
+        "verified_manifest_reuse": "/mnt/nfs/tchauhan/fingerprint-real-validation/moe-real/checkpoint.json"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00004-of-00007.safetensors": {
+        "bytes": 4993357688,
+        "sha256": "714ec1cab66a49faad208ad96891a0d3214cbfc546c6de2dc62569f4ad5945d0",
+        "verified_manifest_reuse": "/mnt/nfs/tchauhan/fingerprint-real-validation/moe-real/checkpoint.json"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00007-of-00007.safetensors": {
+        "bytes": 2482523864,
+        "sha256": "0dd3273ac4b27382172c7fb80632da3b08f8da83fd2826af44698e15247d088f",
+        "verified_manifest_reuse": "/mnt/nfs/tchauhan/fingerprint-real-validation/moe-real/checkpoint.json"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00001-of-00007.safetensors": {
+        "bytes": 5000178568,
+        "sha256": "f8491994563a8ef470fe940838d7346d9d3d1bab94c20d502ea296cc911889bd",
+        "verified_manifest_reuse": "/mnt/nfs/tchauhan/fingerprint-real-validation/moe-real/checkpoint.json"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00006-of-00007.safetensors": {
+        "bytes": 4993357688,
+        "sha256": "74d23e6c0978f437962cd074e9a708b447451bfc398b1d27f2f70f6558fc934e",
+        "verified_manifest_reuse": "/mnt/nfs/tchauhan/fingerprint-real-validation/moe-real/checkpoint.json"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00005-of-00007.safetensors": {
+        "bytes": 4993357688,
+        "sha256": "f0d9da7fd143c96c53f32aad7cfad873c3b4947cd204fa20d301e83f53161afe",
+        "verified_manifest_reuse": "/mnt/nfs/tchauhan/fingerprint-real-validation/moe-real/checkpoint.json"
+      },
+      "/mnt/nfs/tchauhan/dooly-v3-factorial/cache/huggingface/hub/models--Qwen--Qwen3-30B-A3B-FP8/snapshots/d206ba732169f29bb77fbf80fc2c4b81d4d30782/model-00003-of-00007.safetensors": {
+        "bytes": 4993357688,
+        "sha256": "555993d80ccf12dfc63a6c19f6b54f8252e48819f07a0b52c29f66959415c379",
+        "verified_manifest_reuse": "/mnt/nfs/tchauhan/fingerprint-real-validation/moe-real/checkpoint.json"
+      }
+    },
+    "flags": {
+      "DOOLY_EXECUTION_FINGERPRINT": "1",
+      "DOOLY_INPUT_REGIMES": "1"
+    },
+    "gpu": "GPU-3182996e-937c-617d-ffd4-394d08d6ad60",
+    "scope": "actual runtime capture sizes and dispatch saved per record; exact physical operation replay; no simulator policy inferred"
+  },
+  "source_hashes": {
+    "doolyprof/profiler/input_regimes.py": "e98505e67040ea80a152ffae32be7304d6d3bbf338b9be1b83c7e204188a2474",
+    "doolyprof/tracer/input_work_capture.py": "3c678f7c2919aba551bba25ce9cee29ce8bcbc9d66d961ba4ec510d723d43ca7",
+    "doolyprof/tests/input_regimes_test.py": "14e88054c00a58d14761ba0a481f213ad77f2fa09f80ebd1c46958eafddcb673"
+  },
+  "raw_artifacts": {
+    "local": "/Users/tanishchauhan/Documents/ChatGPT/Dooly/fingerprint-heldout-study",
+    "remote": "mew1:/mnt/nfs/tchauhan/fingerprint-heldout-study",
+    "sha256": {
+      "results/qwen-awq/evidence.json": "55eeeb63e08d47a5c5501fe5eb0c81fe507746f53e0a4bd0cffba61e3bf097dc",
+      "results/qwen-awq/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "results/qwen-awq/results.json": "f200a6e065036e48ee7d9134d0048ec35461f66024a58ca4401f14ada68f34b1",
+      "results/smol17/evidence.json": "f0056e82353a4049b412c18d99f58280860a70dec9d5fb3a82c4084a775619d2",
+      "results/smol17/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "results/smol17/results.json": "067ee35b07f3a1815ecca95408bf739f1e230b2b04064c394ef5b73468db53a8",
+      "results/olmo1/evidence.json": "f0056e82353a4049b412c18d99f58280860a70dec9d5fb3a82c4084a775619d2",
+      "results/olmo1/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "results/olmo1/results.json": "9f81a74dae81fe1d515bc03bf60a9facdd68479748e931c8d4e6b8c5cc489af5",
+      "results/moe/evidence.json": "77cd6dc9963a48d24412d2b2664e7fddb1f8fdbf7d0bfc9d1a10728eba9cb0c4",
+      "results/moe/report.json": "afb1c4c9fca5cdc6cccea6fb3bf3ad89e11beb4c312cc6a192a70762e24d1f14",
+      "results/moe/results.json": "8ddf6302ccc52c4acc70306be3410d11f9cf723d344b26ca67b4715a8a3a1a6f",
+      "results/fastpath/report.json": "70307d18dc09e9937b04493ff00f7bfcb9ab9f3b9dc6568076d9402528aa2560",
+      "results/fastpath/results.json": "6c4f5931d99b7e5098d217414c645697c494d7916ad344fa1cd892f0be715fb3",
+      "audit-final/report.json": "b2cd1051e775ecf71854206393f24f026a65be044c2cdd5adaf48fc78d81badf",
+      "audit-final/decisions.json": "17ee3052b4a1458f6c6e644479c574bc87fd5c213508c61f10d9763c119533b1",
+      "audit-natural/report.json": "98309b12bbd2c2c8ce4e4b6e4f7aa666da9a7775d12936040a1dacf6d5d77f64",
+      "audit-natural/decisions.json": "6cf0b06c7b6bcfefde91d9fbd9b172d048ff7c2306bb44a5b0081bb369e84360",
+      "artifacts/source-hashes.json": "3abc0ff581328758d797666fcb2a9d2ec3e7301e7bec6dfd531e7d8a1dfa5cc5",
+      "artifacts/provenance.json": "24ccf3915ee0169b1de93ab55e161f494091d65143715a15b1e9eba482ec0998",
+      "artifacts/olmo1-v2/evidence.json": "cdbac4441ee6e31425b4f4f9bc588995a1623310594e0a992c6568f895e54014",
+      "artifacts/olmo1-v2/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "artifacts/olmo1-v2/results.json": "7e9f9c5fe81ddcd6f0b664be77989d70afbe5ebeb995bd15cfe6f02ca5c29f0e",
+      "artifacts/olmo1-v2/numerics.json": "cc627627b11553cae897aaf8bf27a7b138960f4f39485186b2670919994f966d",
+      "artifacts/workflow-prefill-smol17/report.json": "55ea1c936327debdc91433ba9e1af7f2a1a975dc3ae9f1d911fb166a57022b15",
+      "artifacts/workflow-prefill-olmo1/report.json": "5037c2d22cf386d7d5bd461b6d2cb805b55181ed0a1c7e090203abb7f08d754c",
+      "artifacts/workflow-prefill-qwen-awq/report.json": "e7a121ec3ef4ad074f4a4c84ffa018506d585ab410038a7ed606b73e01aa4562",
+      "artifacts/popcount-candidate/report.json": "4babc49fe449cb7db45948573bb138fe6a516bb0d4f1cc697946cdc9f600d7be",
+      "artifacts/popcount-candidate/results.json": "5ec43495c8c4c90d1f8a3bc46282a649d5f82137f7bd1a3adc3184a7241f6124",
+      "artifacts/qwen-awq/runtime.json": "38fc333d77bac1292bfd87c22a165a1b92db4ce6083fd32352a4d54307767163",
+      "artifacts/qwen-awq/report.json": "00fec9b358092470761924f6268694a7b45711de53259814ab80534cff1de20b",
+      "artifacts/qwen-awq/outputs.json": "1d98701f3f4f21f6e20a70840585652cdce175466f686349210c6ffb2eebba4e",
+      "artifacts/qwen-awq/records.json": "0353f8384db8f19a1d1343257cdaafda3bced88b23f0e5ce1de0fd0710f00070",
+      "artifacts/qwen-awq/inventory.json": "305d5e310716b972a6453ef8a7849971d8b4f4ea7105f4490b0b968118bb9562",
+      "artifacts/qwen-awq/workloads.json": "0c5c303130e79082a9e3b61ef1a455573d9f137af97a490af31c1ecc8c80bc40",
+      "artifacts/qwen-awq-pairs/evidence.json": "2f6bc20691e3f4518078c6413a30b1a030da077185c30e6abda5b7b10aa0eaf4",
+      "artifacts/qwen-awq-pairs/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "artifacts/qwen-awq-pairs/results.json": "147666714025cbce1413f45b45cdcff8dbe08f66c6eba428d763f923f54b2293",
+      "artifacts/qwen-awq-pairs/numerics.json": "cc627627b11553cae897aaf8bf27a7b138960f4f39485186b2670919994f966d",
+      "artifacts/smol17-serving/timings.json": "c35aa2461496c46e33e0e34da00c2ba0bbe9101469255f61006db77313a6dc39",
+      "artifacts/smol17-serving/report.json": "0cbca2a1107e1e6ba14dc214bf20929b6a5c811b7efa4585c3e187726bad7dca",
+      "artifacts/smol17-serving/outputs-check.json": "e0450350469cf895cd38254056ed9a5cec1bd39d949897f3b7c6a71af1165d88",
+      "artifacts/smol17-v2/evidence.json": "cdbac4441ee6e31425b4f4f9bc588995a1623310594e0a992c6568f895e54014",
+      "artifacts/smol17-v2/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "artifacts/smol17-v2/results.json": "b137471aa4b8aa94e49cafcecf9cfa2a4276520da168ca7bc66c68c62b92d884",
+      "artifacts/smol17-v2/numerics.json": "cc627627b11553cae897aaf8bf27a7b138960f4f39485186b2670919994f966d",
+      "artifacts/qwen-awq-v2/evidence.json": "2b4806c1e548a98b1d631608e173983f695bf1d5066481cbbea4ae579d43b736",
+      "artifacts/qwen-awq-v2/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "artifacts/qwen-awq-v2/results.json": "92ce285648a0df7240d47ea41ea0860553d2b9f70747ecbf95eacf2aa28ffa2b",
+      "artifacts/qwen-awq-v2/numerics.json": "cc627627b11553cae897aaf8bf27a7b138960f4f39485186b2670919994f966d",
+      "artifacts/olmo1-pairs/evidence.json": "39101dc5ff563aa95685fcadfc1411e0553caa9875bcb53579502a2e72ba67d5",
+      "artifacts/olmo1-pairs/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "artifacts/olmo1-pairs/results.json": "4a087262923535aed0813f68278916d92548279807b5db20e6bfe563f3031c87",
+      "artifacts/olmo1-pairs/numerics.json": "cc627627b11553cae897aaf8bf27a7b138960f4f39485186b2670919994f966d",
+      "artifacts/overhead-v2/report.json": "18cacceeb6c8c403984d842b97835939fa1ad5c728eedc7333dabf323d251125",
+      "artifacts/overhead-v2/moe-collector.json": "352c35fcdc194dcd2894b782ac9ed2411c4eeebbfa81cf2e4ac4f43e75ffabe9",
+      "artifacts/overhead-v2/results.json": "a604c612c36e5bbb1d5ad723f6236fe959c92c727364461cd388a1baeea93145",
+      "artifacts/overhead-v2/domain-checks.json": "e566d9503044c8c0f6c776e5be81cf0bd1a57c3c7b65e6f3c7a50184e4ec92c6",
+      "artifacts/olmo1-serving/timings.json": "4da5b8d3719287cacdcd5e104502038a5af504b72ab502993a1a9d39c4bee776",
+      "artifacts/olmo1-serving/report.json": "0cbca2a1107e1e6ba14dc214bf20929b6a5c811b7efa4585c3e187726bad7dca",
+      "artifacts/olmo1-serving/outputs-check.json": "e0450350469cf895cd38254056ed9a5cec1bd39d949897f3b7c6a71af1165d88",
+      "artifacts/smol17/runtime.json": "463d9a7b58c85f32b23cb569d4af52121b0dafc83ae74929390a870514ed5890",
+      "artifacts/smol17/report.json": "00fec9b358092470761924f6268694a7b45711de53259814ab80534cff1de20b",
+      "artifacts/smol17/outputs.json": "516a0348a90a57f3f4f723703d6b74cc9550439f9bf9831768a33f6389054893",
+      "artifacts/smol17/records.json": "0353f8384db8f19a1d1343257cdaafda3bced88b23f0e5ce1de0fd0710f00070",
+      "artifacts/smol17/inventory.json": "305d5e310716b972a6453ef8a7849971d8b4f4ea7105f4490b0b968118bb9562",
+      "artifacts/smol17/workloads.json": "bfbf28e0fdc99d08362351d56d1787148507c0ddc18d21d257f15a39353e7a08",
+      "artifacts/olmo1/runtime.json": "73dfd98803a9a310052e39aad52ebe2242e6a2f0166e5fb197f6cfd989d7eec5",
+      "artifacts/olmo1/report.json": "00fec9b358092470761924f6268694a7b45711de53259814ab80534cff1de20b",
+      "artifacts/olmo1/outputs.json": "33d5caa5e37bdbec5affad7c255b299f07a6fb498571e3391d9276120e16d00d",
+      "artifacts/olmo1/records.json": "d4aa71d2cbe01f0ad64eb041f9fe890902bd9988e57fc993ec355ee1e9688fee",
+      "artifacts/olmo1/inventory.json": "f69585624db2eb6d42ba03913179a0156294c4144ee7c3fb49e5797d4409c1c0",
+      "artifacts/olmo1/workloads.json": "341234666a3f5f492bf54ec0826b1b5a10b064592466fbadb25b2e9c9f699494",
+      "artifacts/fastpath-repeat/report.json": "70307d18dc09e9937b04493ff00f7bfcb9ab9f3b9dc6568076d9402528aa2560",
+      "artifacts/fastpath-repeat/results.json": "eb43ee509416fe2c178d552ee0c844207e6243c1bb1fe96bf369d35bec368bcf",
+      "artifacts/workflow-prefill-moe/report.json": "d16d2b90ed9494d17a625943a6f1c344f218a9ff7577a4674a13c972244d9464",
+      "artifacts/overhead-candidate/report.json": "18cacceeb6c8c403984d842b97835939fa1ad5c728eedc7333dabf323d251125",
+      "artifacts/overhead-candidate/moe-collector.json": "83681482099831b34562228b09aff6ee6a3b7607dfb698373d78ab0be32b6388",
+      "artifacts/overhead-candidate/results.json": "e91cef9db27eb54245a4c7039ca3a7287977fe1093e457cd2e3c14f12f5a8e8c",
+      "artifacts/overhead-candidate/domain-checks.json": "e566d9503044c8c0f6c776e5be81cf0bd1a57c3c7b65e6f3c7a50184e4ec92c6",
+      "artifacts/smol17-pairs/evidence.json": "39101dc5ff563aa95685fcadfc1411e0553caa9875bcb53579502a2e72ba67d5",
+      "artifacts/smol17-pairs/report.json": "fdec1936765f8414aaa70e26220414f0fc1159e1cb1c4526866d277eaa45acba",
+      "artifacts/smol17-pairs/results.json": "5bb036aab9c501dffe5af1ddc797f2fccfe7274f7b4bb1269e0feefe800dc84b",
+      "artifacts/smol17-pairs/numerics.json": "cc627627b11553cae897aaf8bf27a7b138960f4f39485186b2670919994f966d",
+      "artifacts/moe/runtime.json": "92e344652e0dc6a75825f2e6d1e1c6775a54c4193c26778b494d500df3473463",
+      "artifacts/moe/report.json": "00fec9b358092470761924f6268694a7b45711de53259814ab80534cff1de20b",
+      "artifacts/moe/outputs.json": "c8705ec3e3bfe450edb046f25ca94408113e2fcd5778f7ef8bb5f0ffa50d5815",
+      "artifacts/moe/records.json": "d5e77519837c968c775d3f68f9d3f7358ebf25530f4b03b4d600a374ed1c6075",
+      "artifacts/moe/inventory.json": "31e5fe15d749e450fae0e0cfc440eee57670193bbae6f9af9d86794513fe775a",
+      "artifacts/moe/workloads.json": "0c5c303130e79082a9e3b61ef1a455573d9f137af97a490af31c1ecc8c80bc40",
+      "artifacts/fastpath/report.json": "70307d18dc09e9937b04493ff00f7bfcb9ab9f3b9dc6568076d9402528aa2560",
+      "artifacts/fastpath/results.json": "6c4f5931d99b7e5098d217414c645697c494d7916ad344fa1cd892f0be715fb3",
+      "artifacts/overhead-pairs/report.json": "18cacceeb6c8c403984d842b97835939fa1ad5c728eedc7333dabf323d251125",
+      "artifacts/overhead-pairs/moe-collector.json": "271d3826ffa5110c9b7c4924a57e5a0b3927a230907c10b871fa8d3dd389387b",
+      "artifacts/overhead-pairs/results.json": "4982feddbddddcb717cf185334cc0cee7a7034699885f1ba8e6201be5664db54",
+      "artifacts/overhead-pairs/domain-checks.json": "e566d9503044c8c0f6c776e5be81cf0bd1a57c3c7b65e6f3c7a50184e4ec92c6"
+    },
+    "scripts_sha256": {
+      "capture_worker.py": "6320a21ac650e839708c1dd70202d0c5c08bcffbc7f28efad97bff0544d42499",
+      "collect.py": "8bc935ce5c3f80351d8adcffd1164905f37a2e8b52fc237be4f24f4f2ff9c936",
+      "fastpath_repeat.py": "e8c2af01c903db126e590790cc9b8ec10ec21753e3f504d2f902563d462ed50f",
+      "overhead_v2.py": "ad0be025a35fe12fd1f434b2988a08dd6767a664e47213412bc8df29c0e1b1cd",
+      "audit.py": "e7d4e91cca692fb6e8d0d7d043d7606e6b60b96006ea2f7467dc1f84a8edadf1",
+      "run_pairs.sh": "fbfe3973512c3b2e22e76c9622a797a137ab6fb3a86a6dee5e3af128053b022e",
+      "replay_candidate.py": "073be33d3d977aca5cb33ae0d4ffcdccb8541f64f5cd3049f7784effc156234e",
+      "serving_control.py": "8aef23b7eca7460c7168fcfebb8725fb8f4fc8dd00ac1ce3c1625ee5d7efa71d",
+      "run_prefill.sh": "7297f855b9f8007b36002160335400c940e253d818fc5f87f9e2d22b82664e6e",
+      "replay_pairs.py": "8030b359974d00a332c8d225a1428eed62ec678aafd1d23b15c8efcd1d068018",
+      "workflow_final.py": "f00aecf23f51778007c2c4ec8bf926b366f608fc1db824bf77ede5bc6e9388bc",
+      "run_tail.sh": "5ebe0be25e3572c0412b80e909d71c6b6b999f3c35fde18d710a73106f9608ba",
+      "overhead_pairs.py": "0ce538a3e1bdae0cef558d35fa7c1b0fbdc88506e0b8019409af9b105ca31755",
+      "run_final.sh": "6cac4909e3998f9517adaeb35a21d2021292e09ce725f7a620b6e34b21bf023e",
+      "summarize.py": "5d92f4f73d6d0c32c8507813a5b8bef09cdde7c7f97a2239fafdec232fa87dfa",
+      "fastpath_bench.py": "d354eedd174d105d72827acffe58e5ca4ee34bf663f6b347be9df8767b363306",
+      "run_candidate.sh": "962043aa8bfa452cd69791a135d20f1177fc45b02776765f387ae640b6358691",
+      "run.sh": "2b88eb3fd51216bd5417811e3ed8974a515d4c552552eed6633efbd38b10c121",
+      "replay.py": "fe0028770fd68d7ea6ef3bfcc1beb1ac8cfffc14e89030c9078a26f6ea20be86",
+      "input_regimes_reference.py": "53632566fd76e6d7d9575509d803dc99faa91eaf4a6097dd4893629f45134ea4",
+      "cpu_contracts.sh": "1f705c2e71da1777180bf823df58c5e17ea0d4c3b2eaf4207b28c667f790fe12",
+      "run_controls.sh": "22eaccb44a2d7c812a95f0de61eef81a8eb96c24c337acd62ef5d2786a8703ab",
+      "PLAN.md": "08cea0f1c1ddd4c6601ff0ac4cb778392ec345bb2452944180c5118a12191aa2",
+      "overhead_candidates.py": "a4f03008c1001a70b268c70bd204bb616b21bf962d9e2d79fd6999e416a05757",
+      "env.sh": "b8bfafc020108297eb02ec65a6b420a2ca8bf0369cbd369745343b736176f7f4",
+      "update_pr.py": "c2cb73b6f3adfc0c5cfe6387a59910de7bb97ab0cc4b7f0c9c3dfeeff11cec3b",
+      "run_replays.sh": "2dbc8c276461d287aad8bf57369fe7fcf60f1e4f602b3d9c7826fc675d8a4123",
+      "provenance.py": "f6c2f78e4131a9de16e1ce5fe94f02731938dd5f13ea766b82a0c62cba4ef963",
+      "collect_reports.py": "739677cef2451f2329e9df0916047cdb06ae8dc3dab61929c61c7bbfd808a102",
+      "popcount_candidate.py": "fb7036f9abba08f381c023063c3b9eb696746cb7529daf279cb820c9b0edae95",
+      "input_regimes_candidates.py": "a47cd6ff220b3342f50aeae3697f042a70b723cddecf624e8072150f3da75baa"
+    }
+  }
+}
