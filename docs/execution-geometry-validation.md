@@ -28,7 +28,7 @@ Balanced versus skewed native MoE routing also produced about 11% timing differe
 
 Native Attention fixed-plan replay and KV-content tests passed selected workloads on FlashAttention and FlashInfer, but they do not establish arbitrary request partition, KV layout, quantization or asynchronous serving coverage. Selected cross-version SiLU/RMSNorm controls do not justify cross-engine reuse. Hardware/engine checks still apply.
 
-This change does not recalibrate residual models, alter a simulator deployment policy, or promote isolated microbenchmarks to a new full-model baseline. Native AWQ/FP8 GEMM variants and representative real-checkpoint activation/routing distributions remain outside the validated scope.
+This change does not recalibrate residual models, alter a simulator deployment policy, or promote isolated microbenchmarks to a new full-model baseline. Subsequent real-checkpoint SiLU, MoE routing, Attention composition and AWQ/GPTQ MARLIN checks are documented in [real-input validation](execution-real-input-validation.md). Native FP8 GEMM and a general value-dependent reuse policy remain outside the validated scope.
 
 ## Reproduce the geometry mechanism gate
 

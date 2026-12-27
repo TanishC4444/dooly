@@ -295,3 +295,5 @@ launch. Saved v1 records retain their own cache namespace. The completed CLI,
 reuse, native geometry, export/import and regression checks are documented in
 [execution geometry validation](execution-geometry-validation.md), including
 limitations from value-dependent SiLU and MoE timing.
+
+Real-checkpoint activation/routing, request-composition and quantized-linear follow-up: [validated cases and remaining gaps](execution-real-input-validation.md).
