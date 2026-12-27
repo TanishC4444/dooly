@@ -3,7 +3,7 @@
   "flag": {
     "DOOLY_EXECUTION_FINGERPRINT": "1"
   },
-  "scope": "isolated native replay; eager controls, not padded end-to-end accuracy",
+  "scope": "Isolated real-input operator diagnostics and a separately configured fresh padded end-to-end workflow",
   "dense": {
     "pairs": 30,
     "median_absolute_delta_pct": 0.3326447280755651,
@@ -1788,11 +1788,11 @@
   "harness_sha256": {
     "attention.py": "4edae983fcafcd98213e221989872ab4aa2666f3d7a761d5ee491851d1be3eda",
     "prepare-padded.py": "4acf961381bde7725816adf665acb2fd636fbb63ae88fef98f9ebb3d7df46807",
-    "collect-padded.py": "79759d4778217531f886f9495c251fc65daacaae857af3668436f414b65ee440",
+    "collect-padded.py": "44762acab90b0c04b4ede52bba1e2e0382570d4d9a1d223507dc6b476e048904",
     "capture.py": "87beb7b493d6dbcb377008f41ba74360b343c6f77a3a03b8d1c0003136ba2b2d",
     "linears.py": "ec0e45578bcabe0fef77fcb81cc06a900ce5896f354cdfc4d0ab5bdb490c1e4c",
     "capture_extended.py": "9e24577d1e0c7d766ea4426dd31b7a95d97ccf30f6b8c963a64d0011372913d6",
-    "reuse-workflow.py": "03f95719424a0828b2ca36c8641e6df3e42a117285b2382ef47c864ef798b00a",
+    "reuse-workflow.py": "6f3c058d84841abeeb575ad7631963ee9ef27086a3870333cf58ba0a9837b5f9",
     "score-padded.py": "75f125dd21477f33fb851535579dcde95ce4f19e0ba0b796a4c218acbb9ad8be",
     "hash-checkpoint.py": "97541d02157b888009992d739336747e8af7af193ff28eda8c5a0589ae767cd1",
     "analyze.py": "ca6d6eb7d21f74b92b49fef4dfe8e072a6d199942a7a111023d3e597f029a6bf"
@@ -1802,5 +1802,298 @@
     "Validated low-cost MoE routing summary with held-out coverage and representative replay",
     "Native FP8 tensor-core GEMM and quantized kernels other than observed MARLIN methods",
     "Arbitrary Attention composition/layouts, asynchronous serving and other runtime stacks"
-  ]
+  ],
+  "padded_workflow": {
+    "passed": true,
+    "clean_steps": 72,
+    "all_rank_evidence": true,
+    "actual_capture_sizes": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "policy_keys": [
+      "aten::linear_80c280d2",
+      "aten::linear_d5532219",
+      "aten::linear_e98cb100",
+      "aten::linear_443c0be2"
+    ],
+    "scheduled_physical_eligibility": [
+      [
+        1,
+        1,
+        true
+      ],
+      [
+        3,
+        4,
+        true
+      ],
+      [
+        4,
+        4,
+        true
+      ],
+      [
+        32,
+        32,
+        false
+      ],
+      [
+        67,
+        67,
+        false
+      ],
+      [
+        128,
+        128,
+        false
+      ],
+      [
+        257,
+        257,
+        false
+      ],
+      [
+        384,
+        384,
+        false
+      ],
+      [
+        512,
+        512,
+        false
+      ]
+    ],
+    "workloads": [
+      {
+        "workload": "mixed",
+        "actual_total_ms": 277.52460772171617,
+        "predicted_total_ms": 297.2713971400365,
+        "absolute_error_pct": 7.115329188437647
+      },
+      {
+        "workload": "p128-b1",
+        "actual_total_ms": 122.71438515745103,
+        "predicted_total_ms": 133.63874333683486,
+        "absolute_error_pct": 8.902263712088132
+      },
+      {
+        "workload": "p128-b4",
+        "actual_total_ms": 163.77629805356264,
+        "predicted_total_ms": 179.90806773782026,
+        "absolute_error_pct": 9.849880523604071
+      },
+      {
+        "workload": "p257-b1",
+        "actual_total_ms": 143.14155280590057,
+        "predicted_total_ms": 156.286292649947,
+        "absolute_error_pct": 9.183035663914207
+      },
+      {
+        "workload": "p32-b1",
+        "actual_total_ms": 122.68373230472207,
+        "predicted_total_ms": 126.71748856727646,
+        "absolute_error_pct": 3.2879308338414015
+      }
+    ],
+    "equal_workload_mape_pct": 7.667687984377092,
+    "correction": "none; fresh padded operation tables only",
+    "operation_rows": 1343,
+    "collective_rows": 2871,
+    "signature_count": 18,
+    "baseline_identity": {
+      "schema_version": 1,
+      "padding": true,
+      "deployment_key": "44dcc48dc5a66f6a8bdfa2ecb3937ff48a560ecbc0b32fce2a7670dc883ebb0f",
+      "capture_sizes": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "operation_keys": [
+        "aten::linear_80c280d2",
+        "aten::linear_d5532219",
+        "aten::linear_e98cb100",
+        "aten::linear_443c0be2"
+      ],
+      "cache_sha256": "685550c610dcefbac78741b87e7696d99f27dfbb3238c6eb24929042d384e808",
+      "inventory_sha256": "51e24b3e6cd0d28a1201825418b333f75a09996ba35da6d6a9c577c3131722af",
+      "simulator_source": {
+        "commit": "40dae10116f2faabd9e509be65c0af3f8c1bcacf",
+        "python_tree_sha256": "fd228e25021c9d39ada4011b946be843418781714f290ba04340b3d2e20109d3"
+      },
+      "timing_cache_provenance": "Existing operation tables retain their own provenance; separate full-model probes do not relabel legacy operation timings"
+    },
+    "deployment": {
+      "backend": "FLASHINFER",
+      "checkpoint": "44eef28e41d94b5ab0462222a8c5f86e58d51289613458dc8bdcc80140e32f5c",
+      "device": "nvidia-a100-80gb-pcie",
+      "dtype": "bfloat16",
+      "engine": "vllm-0.17.1",
+      "model": "/mnt/nfs/tchauhan/dooly-rf-matched-20261217-084136/checkpoint",
+      "padding_operation_keys": [
+        "aten::linear_80c280d2",
+        "aten::linear_d5532219",
+        "aten::linear_e98cb100",
+        "aten::linear_443c0be2"
+      ],
+      "runtime": {
+        "capture_sizes": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "compilation_mode": "CompilationMode.VLLM_COMPILE",
+        "cudagraph_mode": "FULL_AND_PIECEWISE",
+        "devices": [
+          {
+            "name": "NVIDIA A100 80GB PCIe",
+            "uuid": "3182996e-937c-617d-ffd4-394d08d6ad60"
+          },
+          {
+            "name": "NVIDIA A100 80GB PCIe",
+            "uuid": "3c18ef34-fe8f-f898-3c01-f249a30b41b1"
+          }
+        ],
+        "engine_args": {
+          "block_size": 16,
+          "gpu_memory_utilization": 0.9,
+          "max_model_len": 512,
+          "max_num_batched_tokens": 512,
+          "max_num_seqs": 4,
+          "num_gpu_blocks_override": 2048
+        },
+        "max_model_len": 512,
+        "max_num_batched_tokens": 512,
+        "max_num_seqs": 4,
+        "sampling": {
+          "detokenize": false,
+          "ignore_eos": true,
+          "temperature": 0
+        },
+        "timing_protocol": "synchronous-engine-step-v1",
+        "torch": "2.10.0+cu128",
+        "versions": {
+          "flashinfer-python": "0.6.4",
+          "torch": "2.10.0",
+          "transformers": "4.57.6",
+          "triton": "3.6.0",
+          "vllm": "0.17.1"
+        }
+      },
+      "source": {
+        "commit": "40dae10116f2faabd9e509be65c0af3f8c1bcacf",
+        "python_tree_sha256": "fd228e25021c9d39ada4011b946be843418781714f290ba04340b3d2e20109d3"
+      },
+      "topology": "nvidia-a100-80gb-pcie-nvlink",
+      "tp": 2
+    },
+    "checkpoint_manifest": {
+      "model-00001-of-00017.safetensors": {
+        "bytes": 3957109648,
+        "sha256": "52562b2ff97b61764260273e71bf5b4cf8a66f569399398f26dec0300fcf1316"
+      },
+      "model-00002-of-00017.safetensors": {
+        "bytes": 3900791760,
+        "sha256": "e26764b2c6878e3fb7198895fa833ec62838d84a19665e6abfbae43c6daf02b3"
+      },
+      "model-00003-of-00017.safetensors": {
+        "bytes": 3900791760,
+        "sha256": "6c5ba7bed9c52bc121e75cbe8a7be46936d0006cc80f42a6d5886ed40b4c2a62"
+      },
+      "model-00004-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "f736f6ac4d8c30866107fb1185a05b3c3cfce9717720082f466fa44e691bcec8"
+      },
+      "model-00005-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "a52ed375c083209c54d42ac510afeb1fbb5af4f193be2dc7d103f665a0f212d3"
+      },
+      "model-00006-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "37fae28990b0e4a70228549d040c0393e87bee3820d59e58e47844974d8dff5b"
+      },
+      "model-00007-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "37776006aeaba29eca8bc73b2b963fe3477e1c2e3f6a27cb9527be75b905e1bf"
+      },
+      "model-00008-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "73e74e9129674fe330948005075d70ab4fa0b92b68fb220c5a693f9cea553730"
+      },
+      "model-00009-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "a044b3602a01bd8ea62ff51badf9cc038ab1d73d97399480e6a55b4c86fa7fa6"
+      },
+      "model-00010-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "9966612ba7ecfc2cd2e592fb95224b86d743271ff88e172cc272a4b26382aa75"
+      },
+      "model-00011-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "e2a058a0ac7d4b992b731c29221ecfb4b76b8a48d9004d0e8a62ba44f699845c"
+      },
+      "model-00012-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "58a1aa89093fea07325f787072a468e3482a470ff4b7fe5ead5f749683907c40"
+      },
+      "model-00013-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "35f3381bab31a23370c37d922290aeecdf603418336058fb86fe42d8f51ac40c"
+      },
+      "model-00014-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "8713b062ddc178acf5917610b7f4b64eede833b2ea4aa37bd562dcf2f3a3339d"
+      },
+      "model-00015-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "bec439d23931821a236d8f62fa79deecf5551bd25602278aa2ae0ce432b378cf"
+      },
+      "model-00016-of-00017.safetensors": {
+        "bytes": 3900791800,
+        "sha256": "e569139fadd61fe7c8f9eb1c976d9a627cae48c57ddf228cfbd0593c59c64ff7"
+      },
+      "model-00017-of-00017.safetensors": {
+        "bytes": 3055341992,
+        "sha256": "1f47c318fcd7797c0f85b4233cb754438b10e795b8bc874889090c416a94bd38"
+      }
+    },
+    "checksum_reuse_provenance": {
+      "manifest": "/mnt/nfs/tchauhan/fingerprint-real-validation/padded-workflow/checkpoint-manifest.json",
+      "validated_against_completed_collector_checkpoint": "44eef28e41d94b5ab0462222a8c5f86e58d51289613458dc8bdcc80140e32f5c",
+      "checks": "exact file size and modification time before checksum manifest; fresh SHA256 agrees with prior full collector verification"
+    },
+    "runtime_projection_audits": {
+      "runtime-layer-audit-rank1.json": {
+        "modules": 256,
+        "sha256": "01ca7a90339c7643b98cd9c414fc2a6811448f2c2fdc5462471648b6c6ba5b5e"
+      },
+      "runtime-layer-audit-rank0.json": {
+        "modules": 256,
+        "sha256": "01ca7a90339c7643b98cd9c414fc2a6811448f2c2fdc5462471648b6c6ba5b5e"
+      }
+    },
+    "reuse_validation": {
+      "exit_code": 0,
+      "unchanged_existing_rows": true,
+      "before_counts": {
+        "results": 1343,
+        "coll_op_results": 2871
+      },
+      "after_counts": {
+        "results": 1343,
+        "coll_op_results": 2871
+      }
+    },
+    "evidence_check": {
+      "steps": 72,
+      "rank_evidence": 144,
+      "all_v2": true,
+      "all_clean": true
+    }
+  }
 }

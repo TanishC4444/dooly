@@ -133,3 +133,76 @@ The production decision is unchanged: retain precision, observed kernels/copies,
 launch multiplicity/order, stream grouping, copy sizes, compatible probes and
 v2 geometry. Equal fingerprints remain a guard on observed launch work, not a
 certificate of equal latency. No new value-dependent reuse adapter is enabled.
+
+## Fresh padded end-to-end workflow
+
+A separate Qwen3-32B BF16, TP2, FlashInfer run exercised the normal CLI and the
+PR's clean calibration/strict prediction path on the same source commit.
+It uses a new database and new operation tables; historical profiles and RF
+artifacts are not reused or relabeled.
+
+The final measured operation grid covers up to eight requests and 512 tokens.
+It contains **1,343 compute timing rows, 2,871 collective timing rows and 18
+signature definitions**, all 18 with execution-v2 evidence. The initial
+four-request grid produced only four samples for the output projection,
+argmax and two dtype conversions. The estimator requires at least five and
+skipped those four models. Strict prediction correctly rejected the incomplete
+cache. Extending the measured grid to eight requests and rebuilding the task's
+fresh cache supplied all required models; the guard was not weakened and no
+missing timings were synthesized.
+
+The real model deployment has maximum sequence length 512, maximum four
+requests, maximum 512 scheduled tokens and 2,048 KV blocks of 16 tokens.
+Its **actual** capture sizes are `[1,2,4,8]`. The four dense policy keys were
+selected from the fresh signature inventory and checked against the runtime
+QKV/output/gate-up/down projection weight shapes on both ranks. Normal and
+breakdown predictions receive the same `PaddingPolicy.execution_rows` mapping.
+All prediction lookups are required to succeed; silent operation fallbacks
+cannot authorize the result.
+
+Five workloads cover single-request prefill lengths 32, 128 and 257, four
+128-token requests, and a delayed-arrival mixed workload. Separate execution
+probes and three clean synchronized-engine-step repetitions produce **72 clean
+steps with 144 rank-level execution evidence records**. Every measurement
+passes the PR's scheduler, execution-evidence and physical-row checks. Actual
+eligibility/row pairs include 3 scheduled tokens executing 4 rows; 1 and 4
+tokens execute 1 and 4 rows. Larger states (32, 67, 128, 257, 384 and 512) are
+dispatcher-ineligible and retain their scheduled rows. This small deployment
+therefore does not rerun the historical 257-to-272 padding case.
+
+| Workload | Median measured total | Predicted total | Absolute error |
+| --- | ---: | ---: | ---: |
+| 32-token prefill, one request | 122.68 ms | 126.72 ms | 3.29% |
+| 128-token prefill, one request | 122.71 ms | 133.64 ms | 8.90% |
+| 257-token prefill, one request | 143.14 ms | 156.29 ms | 9.18% |
+| 128-token prefill, four requests | 163.78 ms | 179.91 ms | 9.85% |
+| Delayed-arrival mixed workload | 277.52 ms | 297.27 ms | 7.12% |
+
+Each workload has equal weight; measured totals are medians of three complete
+repetitions. **Uncorrected padded MAPE is 7.67%.** New residuals were computed
+against this fresh baseline, but no RF correction was trained or applied.
+These five workloads validate the current plumbing and bounded accuracy;
+they are not a fingerprint-off A/B comparison, a replacement for the older
+34-workload RF benchmark, or evidence that fingerprinting caused a particular
+accuracy improvement. Labels use the declared synchronous step protocol,
+not asynchronous serving or cold-start latency.
+
+The collector has a task-local, one-time runtime projection audit around its
+profiling RPC. A first attempt failed in that audit adapter before collecting
+labels and is excluded. The successful retry uses the corrected adapter and
+unchanged PR measurement/dispatch/prediction logic. Checkpoint checksum reuse
+is checked against a fresh 17-shard SHA-256 manifest that agrees with the
+completed original collector verification, and against file sizes and
+modification times. No weight-identity requirement is bypassed. NFS/library
+prefetch reads finish before the successful measurement pass.
+
+The initial timing export, verification and re-import preserved 1,267 compute
+and 2,871 collective rows and three run files. That export preceded the grid
+extension and clean-label insertion; it does not certify export of the later
+calibration rows.
+
+A final normal CLI reprofile of the expanded grid exits successfully, adds no
+compute or collective timings and preserves every prior timing row unchanged
+(1,343 compute and 2,871 collective rows before and after). GPUs 2 and 3 are
+released after validation. The focused CPU fingerprint/geometry/noninterference/
+padding regression suite passes 38 tests.
