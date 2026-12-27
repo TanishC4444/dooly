@@ -958,6 +958,12 @@ def register_module_paths(model) -> int:
 
 
 def _module_call_wrapper(self, *args, **kwargs):
+    from .input_work_capture import capture
+    with capture(self, args, kwargs):
+        return _module_call_without_regime(self, *args, **kwargs)
+
+
+def _module_call_without_regime(self, *args, **kwargs):
     """
     Wrapper for nn.Module.__call__ that logs taint information.
 
@@ -1080,7 +1086,8 @@ def _module_annotation(self, args, kwargs) -> str:
             annotated_name += f" PATH:{_path}"
     except Exception:
         annotated_name = f"MODULE: {module_name} (Log Error)"
-    return annotated_name
+    from .input_work_capture import annotation_tag
+    return annotated_name + annotation_tag(self)
 
 
 # Per-step engine components that live on the model runner, not in the model,

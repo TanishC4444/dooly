@@ -50,7 +50,16 @@ parser.add_argument("--gpu-memory-cap", type=float, default=0.9,
 parser.add_argument("--kv-cache-dtype", type=str, default="auto", help="vLLM KV-cache dtype literal (auto, fp8, fp8_e4m3, fp8_e5m2, ...); recorded in each attention module's state hash")
 parser.add_argument("--kv-cache-memory-bytes", type=int, default=None,
                     help="Explicit per-GPU KV allocation; uses vLLM's supported manual cache sizing instead of automatic estimation")
+parser.add_argument('--load-format', choices=['dummy','safetensors'], default='dummy',
+                    help='Use real local weights for representative input-work capture')
 args = parser.parse_args()
+if os.environ.get('DOOLY_INPUT_REGIMES') == '1':
+    if os.environ.get('DOOLY_EXECUTION_FINGERPRINT') != '1':
+        parser.error('Input regimes require execution fingerprinting')
+    if args.tensor_parallel_size != 1 or args.data_parallel_size != 1 or args.enable_expert_parallel:
+        parser.error('Input-work runtime capture currently validates TP1 without DP/EP only')
+    if args.load_format != 'safetensors':
+        parser.error('Input-work tracing requires --load-format safetensors')
 if args.max_model_len is not None and args.max_model_len < 1:
     parser.error("--max-model-len must be positive")
 if args.kv_cache_memory_bytes is not None and args.kv_cache_memory_bytes < 1:
@@ -354,7 +363,7 @@ if __name__ == "__main__":
             tokenizer=args.tokenizer if args.tokenizer else args.model,
             dtype=args.dtype,
             tensor_parallel_size=1,  # Tell vLLM executor we're single process
-            load_format="dummy",
+            load_format=args.load_format,
             enforce_eager=True,
             # what is free on the GPU now, at most 0.9 (a fixed 0.9 fails whenever
             # another process holds more than a tenth of the GPU)
@@ -559,6 +568,9 @@ if __name__ == "__main__":
                 from doolyprof.tracer.kineto_links import attach_launch_external_ids
                 _n_linked = attach_launch_external_ids(data.get("traceEvents", []))
                 print(f"[Tracer] Linked {_n_linked} kernels without External id to their enclosing CPU event")
+                from doolyprof.tracer.input_work_capture import enabled as input_work_enabled, finalize_trace
+                if input_work_enabled():
+                    data = finalize_trace(data)
                 data["traceEvents"] = [e for e in data.get("traceEvents", []) if e.get("cat") in _KEEP]
                 print(f"[Tracer] Kept {len(data['traceEvents'])}/{_n_all} trace events ({sorted(_KEEP)})")
                 data["dooly_taint_registry"] = {

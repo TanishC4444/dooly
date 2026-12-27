@@ -1,0 +1,542 @@
+{
+  "base_commit": "6446ad361effd4d465bbf396af7d1d67b645b7a0",
+  "flags": {
+    "DOOLY_EXECUTION_FINGERPRINT": "1",
+    "DOOLY_INPUT_REGIMES": "1"
+  },
+  "scope": "opt-in exact-physical-probe input-work adapters; isolated timing diagnostics and separate normal CLI reuse gates; no new simulator/RF accuracy claim",
+  "silu": {
+    "initial_controls": 152,
+    "final_interleaved_pairs": 144,
+    "median_absolute_recipe_error_pct": 0.5884854461801092,
+    "max_absolute_recipe_error_pct": 5.603940965044685,
+    "real_graph_inputs": 48,
+    "actual_graph_capture_sizes": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "padded_graph_records": 9,
+    "all_padded_activation_tails_nonzero": true,
+    "native_layout_source": "https://github.com/vllm-project/vllm/blob/v0.17.1/csrc/activation_kernels.cu",
+    "kernel_layout": "vec128: 8 adjacent values per lane, 32 lanes per warp; summarize zero-path presence for eight rounds",
+    "rejected_candidates": [
+      "zero fraction alone",
+      "adjacent 64-value warp grouping",
+      "scheduler padding implies zero activations"
+    ],
+    "values_hashed": false
+  },
+  "moe": {
+    "matrix_states": 180,
+    "matrix_graph_checks_passed": 179,
+    "independent_collision_states": 161,
+    "independent_collision_graph_checks_passed": 161,
+    "tile_total_classes": 51,
+    "classes_with_repeated_observations": 35,
+    "max_repeated_class_spread_pct": 4.160798030191426,
+    "reconstruction_pairs": 45,
+    "reconstruction_graph_pairs_passed": 45,
+    "median_absolute_recipe_error_pct": 1.3106466437067477,
+    "max_absolute_recipe_error_pct": 5.110352680314101,
+    "balanced_to_hot_old_reuse_error_pct": {
+      "median": 16.88368331988961,
+      "max": 29.00719203689759
+    },
+    "backend": "vLLM 0.17.1 FP8 MARLIN weight-only, A100, TP1, 128 experts/top-k8",
+    "summary": "exact total padded expert tiles; native top-k work preserved",
+    "expert_ids_hashed": false,
+    "full_values_hashed": false
+  },
+  "gates": {
+    "silu": {
+      "passed": true,
+      "baseline_rows": 84,
+      "changed_rows_added": 1,
+      "changed_operations": [
+        "_C::silu_and_mul"
+      ],
+      "baseline_repeat_reused": true,
+      "changed_repeat_reused": true,
+      "restored_baseline_reused": true,
+      "all_old_rows_unchanged": true,
+      "signature_count": 16,
+      "v3_signatures": 2,
+      "input_keys": [
+        {
+          "domain": "finite_abs_le_80_fp32_normals_or_zero",
+          "histogram": [
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              1
+            ]
+          ],
+          "kind": "silu_vec128_warp_paths_v1"
+        },
+        {
+          "domain": "finite_abs_le_80_fp32_normals_or_zero",
+          "histogram": [
+            [
+              [
+                32,
+                32,
+                32,
+                32,
+                32,
+                32,
+                32,
+                32
+              ],
+              1
+            ]
+          ],
+          "kind": "silu_vec128_warp_paths_v1"
+        }
+      ],
+      "export_verify_import": true
+    },
+    "moe": {
+      "passed": true,
+      "rows": 102,
+      "repeat_reused": true,
+      "all_old_rows_unchanged": true,
+      "signature_count": 27,
+      "v3_signatures": 12,
+      "input_keys": [
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 85
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 78
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 76
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 75
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 81
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 72
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 70
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 73
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 74
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 77
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 80
+        },
+        {
+          "block_m": 16,
+          "experts": 128,
+          "kind": "marlin_moe_tiles_v1",
+          "router_work": "preserved_v1",
+          "top_k": 8,
+          "total_tiles": 79
+        }
+      ],
+      "export_verify_import": true
+    }
+  },
+  "collector_cost": [
+    {
+      "rows": 32,
+      "pattern": "dense",
+      "median_wall_us": 413.0720626562834,
+      "max_wall_us": 517.3301324248314,
+      "summary_bytes": 134,
+      "patterns": 1
+    },
+    {
+      "rows": 32,
+      "pattern": "sparse",
+      "median_wall_us": 460.4614805430174,
+      "max_wall_us": 543.5328930616379,
+      "summary_bytes": 634,
+      "patterns": 14
+    },
+    {
+      "rows": 32,
+      "pattern": "tail",
+      "median_wall_us": 392.4159100279212,
+      "max_wall_us": 456.5678536891937,
+      "summary_bytes": 173,
+      "patterns": 2
+    },
+    {
+      "rows": 128,
+      "pattern": "dense",
+      "median_wall_us": 395.92257235199213,
+      "max_wall_us": 436.45594269037247,
+      "summary_bytes": 134,
+      "patterns": 1
+    },
+    {
+      "rows": 128,
+      "pattern": "sparse",
+      "median_wall_us": 519.4725235924125,
+      "max_wall_us": 565.570080652833,
+      "summary_bytes": 1122,
+      "patterns": 27
+    },
+    {
+      "rows": 128,
+      "pattern": "tail",
+      "median_wall_us": 405.34650906920433,
+      "max_wall_us": 471.49695456027985,
+      "summary_bytes": 173,
+      "patterns": 2
+    },
+    {
+      "rows": 512,
+      "pattern": "dense",
+      "median_wall_us": 398.0775363743305,
+      "max_wall_us": 459.037022665143,
+      "summary_bytes": 134,
+      "patterns": 1
+    },
+    {
+      "rows": 512,
+      "pattern": "sparse",
+      "median_wall_us": 580.1083752885461,
+      "max_wall_us": 5502.50499509275,
+      "summary_bytes": 1636,
+      "patterns": 41
+    },
+    {
+      "rows": 512,
+      "pattern": "tail",
+      "median_wall_us": 412.5199047848582,
+      "max_wall_us": 450.0348586589098,
+      "summary_bytes": 210,
+      "patterns": 3
+    }
+  ],
+  "limitations": [
+    "Explicitly opt-in; unsupported runtime/backend/shape/value domains reject capture",
+    "Only observed physical rows are profiled; no arbitrary sweep-size scaling or fabricated padding policy",
+    "No native FP8 GEMM, EP/DP/TP>1, cross-engine or other architectures validated",
+    "Finite empirical timing tolerance; equal hashes do not certify exact equal latency",
+    "Synchronous collector scans and host reads run during diagnostic tracing, never serving or timed operations",
+    "No new end-to-end accuracy improvement or residual-RF calibration is claimed"
+  ],
+  "artifact_sha256": {
+    "collector_cost.py": "7127ad3e1c8f6267f868cae585cfb4de06bd321bb6609e1a3394c0add07521a2",
+    "workflow_gate.py": "07c562b632b821b7c18a56717af41e8d952b4fd29c25a014c8d5e65bb986bf5c",
+    "moe_collision.py": "008147307d7b6e5c9af72448410dea5a84962208c72581b79763071d2cdc74ab",
+    "silu_matrix.py": "e65c99ac3d8968efc87a72c517ac864ecd7e63e7d1c9eaff5bf82259c2c7b4aa",
+    "silu_validate_repeat.py": "769360c3815255616a1c0c20fb88a6d2c29361368b497f2dd41776ea149729e9",
+    "moe_matrix.py": "e9ba7ad7f9b29e70a877f10a145c6ccdee8e6e1ce8ffd9ccda9d72f8c58ba899",
+    "silu_capture_worker.py": "f700a75b968e76dde7e5a8e7d3e0039fe18f8e750f9c9883930b44cd77a59bdd",
+    "silu_capture.py": "51ed22a41b20ac95e9f946106d27cb5f6b6d637a53933e396f1557e70312fc21",
+    "silu_final.py": "d7c52b6e557f8b97d3c03449a7ffcb360f3f3998b339baa61954eb75a5283bee",
+    "silu_interleaved.py": "a33753ba62ea746208cf95a6dad5dec925f6aa95c86ceb562477d9db2559ea91",
+    "moe_reconstruct.py": "bc83f31f68b7093f8393572a52e0c684e01216a4135c3a7c0d3d3be00573cbf8",
+    "silu_coarse.py": "8de6979d76708d795d93196b592bfb8f846b2926c03832c1fa23e927163ea9cd",
+    "zero_trace.py": "0fbc6c516fcd2feffda2610e1f818ed3365424128f031c6622e1542589e377c2",
+    "silu_validate.py": "9d30eb054afbc42f961f4bed82f822c2a1ee090514bdfe1990ce6c25cc2d2cec",
+    "silu-coarse/report.json": "6de8a8750784bcf2ff3d37c7790c903f8d465304e079688ba27d5866809bbf01",
+    "silu-coarse/results.json": "e6f2df7b2da1380afb3845df967e430bc509d8f930cf8018a0a31f84c2474716",
+    "silu-interleaved/real-graph-checks.json": "21b76a4c52f588ff6646defaf65bde1236a7524af00877c53a5e4d93b31c6de6",
+    "silu-interleaved/report.json": "edde6f48c6c83d1061cce9ef32a95de5134990d85ba723f74c86a010eade23fa",
+    "silu-interleaved/results.json": "d284b0b33e21090594520795661c0e47cf0620e4f77e45515d1b5fb74fe98d0a",
+    "moe-matrix/report.json": "985fef4a1a12789cde1c2f6e4954638d4fb4b84ab8810361ac9f4c6e3ea4cccb",
+    "moe-matrix/results.json": "7deff3f4a779b65b598bf591542c83a421b8e2b196fe9740f396ecf933f8102c",
+    "moe-collision/report.json": "bef2da9105fbbf14253d6e711962b21e7c2da06e30a0419eb80801ce73692470",
+    "moe-collision/results.json": "0aeac4fc18926cd80506422b26fe1475c163d487436b1ff327a027d49f26a8d6",
+    "moe-reconstruct/report.json": "8b433e0c5484d5a3f986fcd09932af42f4638ba7422cb7eb8335c3140fd3acc3",
+    "moe-reconstruct/results.json": "b183090cd642f702aafceed4018952fbbbb3a58f2bc204686eafa75159161851",
+    "gate-moe/report.json": "79621edc33e42e0cb15ea0842cb9f96412743691940621124538063446fe6b7a",
+    "gate-silu/report.json": "6de58fb803aac79a60dad4f7cf25baa13b87b85b616ced6363b86edc76de3a07",
+    "collector-cost.json": "1e6cbb2a10db3f6e43b7c0c54624cd73233fae9b68fd8dfd2d3b7404fc389da2",
+    "final_smoke.py": "f1aad64f535aad6aac9c10e0ee82b531748fcc3066f0153d3e8de413a2aee908"
+  },
+  "strict_timer_smokes": {
+    "silu": {
+      "passed": true,
+      "deleted_and_remeasured_rows": 2,
+      "operation": "_C::silu_and_mul",
+      "native_graph_required": true
+    },
+    "moe": {
+      "passed": true,
+      "deleted_and_remeasured_rows": 12,
+      "operation": "SharedFusedMoE",
+      "native_graph_required": true
+    }
+  },
+  "cpu_regression_suite": {
+    "passed": true,
+    "tests": 154,
+    "fingerprinting": "1",
+    "scope": "full execution-fingerprint CPU CI suite including 15 new input-work contracts"
+  },
+  "validated_source_sha256": {
+    "doolyprof/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "doolyprof/calibration/__init__.py": "cf1a019c0c5029e3b4814958207ea74172bf57f3786a9a2ec8a8bda8dec3337e",
+    "doolyprof/calibration/baseline.py": "8216f634cc63ab193869ded752cf816cbd88ac62c3b6c91857c35bc1af05bef9",
+    "doolyprof/calibration/commands.py": "4f97652e6cc48f5d3fda857f7fefdda05419cfe288f2d4c8db39d7fcf3170333",
+    "doolyprof/calibration/records.py": "723511f82a6eb8add0376e8d23177d580b0e83a3d657afc2be6d7c9b7330359f",
+    "doolyprof/calibration/worker.py": "0a3e78c977cdac939fc8cd5038ee9f0f24b8bd174cf37c39277291d215e64cf4",
+    "doolyprof/cli.py": "51b7394b5427be7d84a9c5fe7af382a96e18d18d852d5dc4cfa7396950b821a2",
+    "doolyprof/profiler/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "doolyprof/profiler/comm_args.py": "cea1675fd3b7de63c47c05ce693694fab5229eae4eb806601b8f704614c558d0",
+    "doolyprof/profiler/db.py": "d02134601d054234a6b10ca7191d5526b769fb46445adb72b4e297e809597d59",
+    "doolyprof/profiler/execution.py": "cbf6490120de2f45cbf097d9ec858c877c41b4f2040ec3a589b472a8ee12d3cd",
+    "doolyprof/profiler/finput.py": "6dc4bf942f8904c54c41a054e0e15f5f096d6d0641c33f6c5aa452f46e6e3a47",
+    "doolyprof/profiler/importer.py": "11e0d31e882f51fccf506845f9faebf617e3080cbb2c2e6fc3795b041a648ec7",
+    "doolyprof/profiler/input_generator.py": "d7b46f98948c0b8a6bca607421cb564c53e530a14ded006339f234cbc550a78d",
+    "doolyprof/profiler/input_regimes.py": "53632566fd76e6d7d9575509d803dc99faa91eaf4a6097dd4893629f45134ea4",
+    "doolyprof/profiler/model.py": "9368972c095523915855e25e8c14c450c278c363c0c8eca0d979e32365ddee12",
+    "doolyprof/profiler/module.py": "6d46c2abd66eae127cf0a014f536ff0d865b929076506b75a6f152a01f253e5a",
+    "doolyprof/profiler/moe_hook.py": "1adbd4e1e97c40aa1d6fb84c5cda76bbab39ade008e1512b7feb58b27a63c7d4",
+    "doolyprof/profiler/parser.py": "583dece3bbc41c5d3a77b5ccec3112b97b13ed2c02572e4876b7e60ce4a9eea9",
+    "doolyprof/profiler/profiler.py": "51ac4ae07a0813fbce114e9da8255690888f5c83a1966d22faf4b3b736576cc4",
+    "doolyprof/profiler/resolver.py": "22d524c7b056242856de1d8f463a610ecedbced24f0b56ba3b4c64cf7f13c772",
+    "doolyprof/profiler/shapes.py": "4f94792433bd78bf76c85d9785e39b043af090e0315a42038155625879b7abaa",
+    "doolyprof/profiler/taint.py": "af13f6d6d954f5b78c2972654392b736ae6978c8875a1fe5eb6655cffd5e62b9",
+    "doolyprof/profiler/theta_reuse.py": "9a9c0aa2356e5ddac74ba91b1ca22905075b5e3b78d8fcaaaa16ebb53cffcb37",
+    "doolyprof/profiler/token_budget.py": "e737b5e59fbfa1ad460693e0b6e4eec6fb6969254d6b644f6d758119e95d654e",
+    "doolyprof/profiler/trace.py": "321c23a4fe8b579db3e67571d0426ad5fd9ba1f00744d41d8ac963392024d5fa",
+    "doolyprof/profiler/utils/comm_emulation.py": "3a076f489b308bf5a4f4a8fcdd13cf947d74745fd0391dbdc42ee67160f6b923",
+    "doolyprof/profiler/utils/cpu_pin.py": "98743264f1063573ccf18d8bf1b079361d89d7807d61eb211d546e7a5bf0ac5c",
+    "doolyprof/profiler/utils/fake_tp.py": "6279cde8fd38f9af4492a2aecc3eb6a9888d4c6fd46c0c4b0cbb0fbb9280569a",
+    "doolyprof/profiler/utils/generate_batch.py": "a776c995e477498a62dd37f6be9b2bcd9495831628055bf7e8c19943a3f8c475",
+    "doolyprof/profiler/utils/gpu_memory.py": "04bc38cb175924a2d6f4240d6167516099bd01fea3a49468ffef53563076704e",
+    "doolyprof/profiler/utils/kv_blocks.py": "4b999a7539cfde2aa68f34f059279d476455ae3a25f8a9544b1aca643183687c",
+    "doolyprof/profiler/utils/procs.py": "477afd4bb70236de6247029cb9988f7110a37b186f39095f0e0c15d91dfd4a47",
+    "doolyprof/profiler/utils/topology.py": "17df0388ccd6f17a208d9bb11b342e79cf7e8e5e04bc42c437763188af78b2c0",
+    "doolyprof/profiler/utils/triton_replay.py": "8d7c066c5627f6fd5d310f6670b5dd3729553dd17c7c68afd8b42510414511a4",
+    "doolyprof/profiler/utils/vllm_compat.py": "4c39d5322443e001ddec29c160b9f6e6c4caa48e2b214f74af7779f06669e747",
+    "doolyprof/profiler/vllm_layer_profiler.py": "4b384fafffadcfb55c7ffe751fb52376ddfc002cf2d303ae122b5fd1c577cdb2",
+    "doolyprof/profiles.py": "dd6fd90d140769b8f86a6ce9474b710373ee2bca9405935673e387f2fcfd5b17",
+    "doolyprof/run/comm_profiler.py": "06fb0561e55eab38c2db21f2034e3d95d29e29b464d90c2c398a68a4496ba775",
+    "doolyprof/run/comm_profiler_kineto.py": "abdec08e406ac5c74baf82e32d2ce3dd375fde3a422259cbdfcbdf6d04013e53",
+    "doolyprof/run/comm_worker.py": "d64c6a3cc5e97f3c904ac2968689f94bdbb1f64ab73349557e8477a5d0dfca55",
+    "doolyprof/run/comm_worker_kineto.py": "3a98fbbf542d01b38b0af78373aa9c7b860aa184d27d8f2fdb4941800dd772c5",
+    "doolyprof/run/run-e2e.py": "6fa0c3a881507c07168963773f1a557575c6411fc5a6b9fe68f8caf0d6be36c6",
+    "doolyprof/run/run-profiler.py": "0ad8d47878764ff32832c8628f37b8fce48b06ce290c199666088d1f6db3b303",
+    "doolyprof/run/run-tracer.py": "57f7ffd870148858ab77362f29e7331d95179af86798eff986730d20c4432791",
+    "doolyprof/run_many.py": "d767232bf48423159310460a28ffb2dd17bd953558718cb398498673fca2fbb0",
+    "doolyprof/tests/adopt_variant_builder.py": "5d3d8c9da0e88f994061a027ef20de8503be9a8905c705b3ba1aed3740b5e6fd",
+    "doolyprof/tests/attention_accuracy_probe.py": "c44976d030b9c2fec6226ddd9420413e6393c66d26cd0640f1ef7d714c0229c4",
+    "doolyprof/tests/calibration_test.py": "99a2b77398da01f1c7f5dddead52b7d4d711b5a6d30ca462682fce53e3989e9d",
+    "doolyprof/tests/cli_run_test.py": "1d54b29e825251b9c948e8be26ba923bfa42f70ea295a6a8931f3f22d5d9993f",
+    "doolyprof/tests/comm_emulation_test.py": "aeac4b58bef147e91f05bc7413732452d0ff110871038277e167804399fcf9e9",
+    "doolyprof/tests/comm_replay_test.py": "30e6ba8df8138a965761b87f11030cd115e53a3acfba503635b32d4e1693ce6c",
+    "doolyprof/tests/comm_timing_ab.py": "3d251cf382e6cc18a3c80c30b4df944f6d9f52f7d8118c0cfaa3232d2b3c9567",
+    "doolyprof/tests/compile_wrapper_test.py": "bc2210b8c525b46d7fb2ea7c87e9ce25a38b115c66bf9a60e83edbe77680dba6",
+    "doolyprof/tests/cpu_pin_test.py": "49fe1eeba5812b4cad9b212495195452bfca09df877c86f5bb558c2254e06b56",
+    "doolyprof/tests/diagnostic_bootstrap/sitecustomize.py": "5b0743cc1401ff8deae8949f180a4f62eeceafbdf93056125924a93824e5f4da",
+    "doolyprof/tests/diagnostic_hooks.py": "757b91a3b467aad32b94357062a23256fdfe1c50efcb8c9ae0e4c117260aba30",
+    "doolyprof/tests/diagnostic_matrix.py": "9207163dd1aa5263713c51c6b5e6e0d250ccf7e0e23c528de7efcbd6697e166a",
+    "doolyprof/tests/diagnostic_matrix_test.py": "707dede61eb1da115d8a23199f9de7549a2046ad2b1b0e07797b2e9d126f6114",
+    "doolyprof/tests/dp_ep_emulation_test.py": "98199c157bb89f54b07f0508cdcbb2f9df3462c7c7844a41d563ec44dfd6b270",
+    "doolyprof/tests/execution_broad_check.py": "0909d5e52264b35ce2aba1bb454ee1252bfd51dfd07927d970245aec8612b7ac",
+    "doolyprof/tests/execution_broad_check_test.py": "e10faf5f29045e000a15bcd216d92dff46e79111478ec1edeacdb36713f242d5",
+    "doolyprof/tests/execution_fingerprint_test.py": "647bf1a3f9c652bee4d1939b5da94a30c9d377c0f980ee05693e8bc174a85c55",
+    "doolyprof/tests/execution_geometry_test.py": "c34fc818c372e1c6a8f5c6f946864508b183b274af4b954e82beae66d0faf0ba",
+    "doolyprof/tests/execution_limits_probe.py": "7c9cd0a99c4d29be5ead15d7324bb5dfab02073873138c78ff91f3faf47fac37",
+    "doolyprof/tests/execution_matrix.py": "f3e9d33a0ebfad22d6e51ce55b6b80df512c859d0bcda6e126b1dfbbec7fdbc3",
+    "doolyprof/tests/execution_noninterference_test.py": "ebb3d94bd0700aa077e85d41ab1741a38344ea4f59001239eaf58e3f8b435df7",
+    "doolyprof/tests/full_model_runtime_test.py": "d284ddd7ebe163261bf45229f2e41fa7374d3ebe6628dcc5503fa4397e0c607d",
+    "doolyprof/tests/input_regimes_test.py": "c0ec05df0b6f919727f2b2769f6c27f0635862fed2e7c2fa7e36fa578b40de20",
+    "doolyprof/tests/jit_boundary_test.py": "e88009c1595a88e66285a12c46fab5d0a069c75439579a070fc4963383c3d03a",
+    "doolyprof/tests/model_variants.py": "c22d1d4ddee1cbc46819ba0ebe11e616ed716492ea4a5cafecffd622e6fe9b00",
+    "doolyprof/tests/model_variants_test.py": "64fb5bc7078d27f45de754a7a518694c499e4fa149d47f220125d86712313ee6",
+    "doolyprof/tests/moe_replay_matrix.py": "6197e05eb94222efaf4b135c9f18672d76b6fea7032f15bddc5e087b370ac14e",
+    "doolyprof/tests/moe_replay_probe.py": "47d17f2545f67ee94d29fffd855e8bbfbf162966cf5864b36a08f8a815b383cc",
+    "doolyprof/tests/moe_replay_test.py": "aa843da8f22c0c0b1e1f3c431df4a093bea9e5813a679998506010cd32b01dcf",
+    "doolyprof/tests/moe_routing_test.py": "bd971e2f20d8cb3f93a3e460c20eba59d5f955e7a72e1164323bb0d4587a5e93",
+    "doolyprof/tests/native_execution_integration.py": "3f13708c6d0191742ac5b8ed38b96ed819194a33e75659d7ab019eec9262401c",
+    "doolyprof/tests/native_execution_integration_test.py": "db7c211ed7697a46498b951bb35c6f8625bb6352bfbcef2d8298d5c6b195f6aa",
+    "doolyprof/tests/native_geometry_integration.py": "72676883dce41eecff1fdcd080cc83f6a4d96ef4aa5e9bd2103c8e64a3d96969",
+    "doolyprof/tests/op_args_test.py": "426bcf57369db8fc7d518208647bb2153723b56f057c8cda592787a57738bd70",
+    "doolyprof/tests/pack_diagnostics.py": "75f03f0e2d19f635ebc35702283215a30d47f8f8f1d8b9215b2f54a6d93cadbf",
+    "doolyprof/tests/parse_benchmark.py": "9f3ba9b81e89a2aa97e4f981c05e6d00ece66423e3901b79d6315daf0b363962",
+    "doolyprof/tests/pr_attention_matrix.py": "f4985d2153d1fb2b57a794137d982db7484591979200094ceb75fccf093791d1",
+    "doolyprof/tests/pr_attention_matrix_test.py": "b025ee05cbd2a29c4fc1cacaad14885c491312390312301480ea97a0d45d5e01",
+    "doolyprof/tests/prefill_gap_probe.py": "cc912ab96ba2380360c9f3f33c5e63ee51e0b766cee45b65feed8e7dd575bc6d",
+    "doolyprof/tests/profiles_test.py": "ee54ec9ff541465e13e655d1ac31644d4724309816155a3158d4ec14a8b59e24",
+    "doolyprof/tests/quantization_guard_probe.py": "68d6efd33a17382900ff23f63c77b3403ee64be09da3551b6152bef033a6fbb0",
+    "doolyprof/tests/quantized_variant_check.py": "6229bc453d66333bf22dbfe7cc9d6f5d3696686f9c77fa6ad1cda8e100702ebf",
+    "doolyprof/tests/rope_timing_reuse.py": "4362fd06d1192fbb872dfe10004ab6cbb415e3bbd7d85a81780150f957155b68",
+    "doolyprof/tests/rope_timing_reuse_test.py": "da522c966a49b52854284c2d6b0c6dbe745ffa6e77dead78e16038b504af6df6",
+    "doolyprof/tests/run_many_test.py": "211033507ef17f8a48a2e191b90055543b238161bc5bde0635c990dc0012467f",
+    "doolyprof/tests/shape_reuse_test.py": "c1011b0bdd5233b22ba2d9046fc522e08ca127f486435f2b8bdab669e23cc410",
+    "doolyprof/tests/signature_fields_test.py": "9267e66396ccfae277ca36e733aeb0fef8dc290f2edfd17076d9a502c64bc969",
+    "doolyprof/tests/sim_ab_bootstrap/sitecustomize.py": "39735d32c5f0a376ae6993441a219ff227cfc0c386f8197e90587b0266dea14a",
+    "doolyprof/tests/sim_attention_ab.py": "15d37a677ba8e05bc604685f16ef4f43f5b604267688ec3e17136f1f35a91423",
+    "doolyprof/tests/sim_attention_ab_common.py": "abe604996925ab63b8cc79ecee11015c9de042741e0aee28c7588de2cbfb2a96",
+    "doolyprof/tests/sim_attention_ab_hooks.py": "73df154dabbf9a2d6328864839f37e0d29a01af93f2fd4c73dcf309e50f4d574",
+    "doolyprof/tests/sim_attention_ab_reuse.py": "1e416eed506565ff8af5e8d63b91aefe178d744bffe7cb3e69d89ad3df90439b",
+    "doolyprof/tests/sim_attention_ab_test.py": "fee10dc5952bf47825b7be38a7dc596a834129e52bc1d115aaee8faff0b5a7d4",
+    "doolyprof/tests/sim_attention_ab_worker.py": "8c937dbf62a5c4f5aa447d63e4e1bb78d3fecd861577ffed10e7c1308a938844",
+    "doolyprof/tests/sim_comm_ab.py": "289ebbe01228c6ea392052d9eab9e48a3652bd7a1017a35963a55580647114ac",
+    "doolyprof/tests/sim_cpu_audit.py": "cb27c5ab207ab300fa99f77a999c75aca6dda768f6c73b9132ff634f1edf6012",
+    "doolyprof/tests/sim_cpu_audit_test.py": "7e15c84580ec375ae1450720e9aab0692513b3bd29f537331a95e64253a8d77b",
+    "doolyprof/tests/sim_host_policy.py": "28cc54c4b481eb7cccb95141bfd1501ae85ff5e3bd4f1e6a970409f72b842237",
+    "doolyprof/tests/sim_padding_test.py": "36893d47a436fd0a6e10c63c817a8ee9efa07cadfb9e34d5723e1d96c92d05a1",
+    "doolyprof/tests/sim_paper_baseline.py": "aaeae05b0e4df71e95fd58f74b883e780180ea712dfb05a2104198f63d55ba22",
+    "doolyprof/tests/sim_paper_predict.py": "f2da0bbe1e1693d9b2247e263a2bdc92d4d409c94d013e58a1bc9178dd11c277",
+    "doolyprof/tests/sim_paper_rerun.py": "86b693d11e035531e73caa6c74f9d2ccbccc47ea45dead275d2f2cdee241ac5a",
+    "doolyprof/tests/sim_paper_rerun_test.py": "92ef3443764a0cdd17700f4d7625b37929a3f42482ce26a13e14cdc7a9f7f0f4",
+    "doolyprof/tests/sp_moe_emulation_test.py": "8c5681b1f38aa2703cea087dfb8aa3668bc6b13ae43339ef1f8d2976bd7911a3",
+    "doolyprof/tests/subprocess_result_test.py": "801e77d7859ff0f4f905321c079c5baeda868d52845b986d562dd03138f055ba",
+    "doolyprof/tests/taint_config_cache_test.py": "268c8334f30ac46c4f794cdd68c10788d1424bf0265f75e720ed28809f30fc2f",
+    "doolyprof/tests/taint_parse_test.py": "10e297c6750d2e51ad5dcc9a5479bd3d4e3e1d402781ebd3bdeba2ec23319afe",
+    "doolyprof/tests/theta_final_check.py": "078363a39c3c2da3b6acb993a9b29f6cb14418168a96ace386243df45d05b5d3",
+    "doolyprof/tests/theta_final_check_test.py": "a866d4e63224f903148599289ce18572dbb46db951f21a11de2d80d526451aaf",
+    "doolyprof/tests/theta_reuse_integration.py": "9dcb3c6d258604b8f8c4d49ecb8c40e025dce68fae03612ef86f1e9b511b9d0f",
+    "doolyprof/tests/theta_reuse_test.py": "33fa78669f53b2a4e82ed97bea47bb338d89a396b5a1ffe7de9b4543ba7fbf42",
+    "doolyprof/tests/timing_release_matrix.py": "3fbfea84fb6b22cbdeb16f013fc6fb1da8822fe730f142623c0368ee35c21f4f",
+    "doolyprof/tests/timing_release_matrix_test.py": "8057f02f530f94f69ae404787ed4ac6d1fdb9fa167375247a091fda557de2850",
+    "doolyprof/tests/token_budget_test.py": "d61254462a1fbbb65b6e2ddfc841a13355d7657aa462a62c905d9ef9633e741f",
+    "doolyprof/tests/tracer_ops_test.py": "a319ca9284419d56239dbe8ea42e8cba5135baef4ca7da1a91ddf8800a338b5f",
+    "doolyprof/tests/triton_scope_test.py": "a71cabb491b326a268e07702b173d81e911943bec3684e89bb72204912597966",
+    "doolyprof/tests/validate_signature_fields_gpu.py": "0266264229e8c2814c10a58436aae2690f8fd59f5c111a238bc7fd2b01355964",
+    "doolyprof/tracer/__init__.py": "ba51b62f062b889b675f2a6a1a67c8a5901b749c52f734b3892decfd3d5c395f",
+    "doolyprof/tracer/config.py": "c98cb619d939cc01c87e2820d9026fac84fac6160f637f1eed493d2755b2db92",
+    "doolyprof/tracer/hooks.py": "2208e122ff1cdcdf8bff5937840f312916207db4ac1a49f7e7812e59eedc3ab1",
+    "doolyprof/tracer/input_work_capture.py": "5e1645690a9bb8e9c7858f8d8ae1108d5a31eac0b4ebd050fdcb5db321064f15",
+    "doolyprof/tracer/kineto_links.py": "4b312dd3b53a91fea1218f6a45c988a898f2312f0aba0e2950c905e3b1df7e96",
+    "doolyprof/tracer/propagation.py": "222d2add42b3df21be7f2fcb3cbfd8772c0e50626fece173b5427f4ae44fcebc",
+    "doolyprof/tracer/registry.py": "75fa8173b7af1b3cb6a2c7aabeef608bff6912894ebc2ec02eac67eff7c786f0",
+    "doolyprof/tracer/tensor.py": "62eaffdd13c2f3e7dab546540d4fc9a84d282b1fcedde81b98d4106f242bf021",
+    "doolyprof/tracer/triton_launch.py": "88abefa3eda360b2b51bac218538c3f854f792255c6d7baf1683ba8a74144d81",
+    "doolyprof/tracer/types.py": "7f15d149d14107b5a15804a3644f80c441be3ee63acaff948b66cb344ac0f1f1",
+    "doolysim/__init__.py": "1f172c551759c08016064effd75934e83a8a1567997e281615d5b8757d070c6c",
+    "doolysim/analysis/__init__.py": "4a9c5a11e612c0fb1a54dce95e407362dabe9905a5d0630e447e815a1c6259d5",
+    "doolysim/analysis/reporters.py": "4f41c7136fb50b6f4472b814d35e66c11969073f31a71e33b3ef44d430fc64bd",
+    "doolysim/benchmark/__init__.py": "366b7f6275527bbfce7d2c740525164150a486b6257056a3f6f3992706fbd84d",
+    "doolysim/benchmark/batch_predictor.py": "7b2ee3da081784c217e5f4e1b8af12db48ce42ffcca5b81714954c475ac44028",
+    "doolysim/benchmark/dooly_benchmark.py": "2da5a75f3a7a4815cc9f5a984d81be0cc41d7c162bf66e026903ecdd25747afe",
+    "doolysim/benchmark/measure_vllm_direct.py": "8868b1088cce6874e3ccce04d3ebefc498303c6e5c9b8924b228701d775595de",
+    "doolysim/benchmark/measure_vllm_streaming.py": "133dd6d6903df539d8536cb89b444fbdf533a48a0d7537dc04ea714a358b63e4",
+    "doolysim/benchmark/run_mixed_batch.py": "3a089d5ea67a51b453ec93038130a9105b0814a153055fe67ce4012c93598a66",
+    "doolysim/cli.py": "fb76a09525db9d0d96b03e8b9da0b6bb44b02c4ae88c1d5da1121b19e7debacf",
+    "doolysim/core/__init__.py": "c49682c235d9dac3d3e57c5da265b9f593cff433d1a43925f4eeb576385e4c0e",
+    "doolysim/core/dooly_sim.py": "88f19b2a96e65007c4a784a0b61921f730a60fec905e78274397a4ed942e6851",
+    "doolysim/core/padding_policy.py": "24ecf717411927b673643d527fb1e5277ecd7edf58ae5623ab59adf0e96e4c54",
+    "doolysim/core/prediction_cache.py": "fb00b769fe4d6fc5a8f96580278e4e650391428e6b5878cf2ad5a49ea45425cf",
+    "doolysim/core/simulation_predictor.py": "a3f75bcb70f85190f650a92354f1892dc5e166b40026b5442089c9656c6b7638",
+    "doolysim/deployment.py": "97c80216cc90a8d5c67afd18811cbe80f41cc49ffaa47b64132a72bfd483f929",
+    "doolysim/emulator/__init__.py": "24d5645c9ff7078945db76f6305d4bf7854bea481f08fe6a38ee4052f9f9924a",
+    "doolysim/emulator/fake_cuda.py": "73199aae4b09e32cb6a86bfe505b1a5c94ca2c2a7be8e621006c7c77bec4475c",
+    "doolysim/emulator/fake_pynvml.py": "2e4f49b4cf933dadedc56e86780e8f25d07cd8ea1f91b905f30067fd1d8b5c21",
+    "doolysim/emulator/fake_vllm.py": "bfe7dac009369a1e766285ddcf6256cf6e8e806146a37c7e860b6614ff84df56",
+    "doolysim/estimator.py": "f82e7e552d696c13e0756dfd2b523e8242035f6fa1e60149c52dbe8de01d8358",
+    "doolysim/full_model_rf.py": "e0025a50ea94dd7aa8abfe20c97c804da37d8d84eef998956249e5ce511c60b0",
+    "doolysim/full_model_runtime.py": "a045496340af92b56509af526e365113812a78b3e8e06912841a4321549f5410",
+    "doolysim/operation_time_predictor.py": "82dbb881a511f9ca7ca1f93d48b13c68fbe6cef7997e42aa476c77113c9d95e8",
+    "doolysim/request.py": "b70b10582b2b516ef9c997e205124c59c2dfcb2ac51799be6e3949fa18f2ddc0",
+    "doolysim/tools/__init__.py": "c66d1c7647e27af2187b46eb7cbce2669025f4058755c1a04e9869cb0afdea3d",
+    "doolysim/tools/db_predictor.py": "6e453025d6b8fc61c7c6e6299d81840a25be2e5e1a852074f20a9d31c3329b41",
+    "doolysim/tools/generate_openchat_sharegpt4_dataset.py": "9f3e6e64ec924f486a062ddc8112b4ae57d209a263c6ca60a0524855284c225d",
+    "doolysim/tools/generate_sharegpt_dataset.py": "cf81963d5f14c9c74b020df0a2019a0c50d089e2557c86792daeff4aa71f004c",
+    "doolysim/tools/vllm_request_generator.py": "2a55ba402b020e13b5c155b21b979bd15c7f0a24868d02dd0397a1abc217f5ad",
+    "doolysim/utils.py": "a8faefa25db5c241ea53500b398abe86d8834a358aba3dc3aa23b483dd8e0a36"
+  },
+  "final_parser_check": [
+    {
+      "case": "silu",
+      "modules": 31,
+      "v3": 1
+    },
+    {
+      "case": "zero-silu",
+      "modules": 31,
+      "v3": 1
+    },
+    {
+      "case": "moe",
+      "modules": 43,
+      "v3": 12
+    }
+  ],
+  "native_contract_suite": {
+    "passed": true,
+    "tests": 34,
+    "scope": "native environment CPU shape/writer, input-work and routing suites; diagnostic feature-off control; strict execution flag retained"
+  },
+  "released_experimental_gpus": [
+    0,
+    1,
+    2
+  ]
+}

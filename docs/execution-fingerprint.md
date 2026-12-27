@@ -297,3 +297,5 @@ reuse, native geometry, export/import and regression checks are documented in
 limitations from value-dependent SiLU and MoE timing.
 
 Real-checkpoint activation/routing, request-composition and quantized-linear follow-up: [validated cases and remaining gaps](execution-real-input-validation.md).
+
+Opt-in replayable SiLU/MARLIN input-work adapters and measured limits: [input-sensitive profiling](execution-input-regimes.md).

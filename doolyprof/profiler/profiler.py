@@ -651,7 +651,8 @@ class Profiler:
         run_fn: Callable,
         warmup_runs: int = 5,
         profile_runs: int = 20,
-        iterations_per_graph: int = 10
+        iterations_per_graph: int = 10,
+        *, require_graph: bool = False
     ) -> List[float]:
         """
         Profile using batched CUDA graph approach for minimal CPU overhead.
@@ -687,6 +688,8 @@ class Profiler:
                 for _ in range(iterations_per_graph):
                     run_fn()
         except Exception as e:
+            if require_graph:
+                raise RuntimeError('Input-aware timing requires successful native graph capture') from e
             # CUDA graph capture failed - fall back to standard profiling
             print(f"[PROFILER] CUDA Graph capture failed ({e}), using standard profiling")
             return self._profile_standard(run_fn, warmup_runs, profile_runs)
@@ -1188,7 +1191,8 @@ class Profiler:
                         run_fn=run_callable,
                         warmup_runs=5,
                         profile_runs=20,
-                        iterations_per_graph=10
+                        iterations_per_graph=10,
+                        **({'require_graph': True} if getattr(module, 'input_regime', None) is not None else {})
                     )
 
                     # Use original inputs for shape tracking (not args which may have list wrapping)
@@ -1287,7 +1291,10 @@ class Profiler:
                     workload_config.get('activated_experts')
                     if isinstance(workload_config, dict) else None
                 )
-                if activated_experts is not None:
+                input_regime = getattr(module, 'input_regime', None)
+                if input_regime is not None and input_regime['kind'] == 'marlin_moe':
+                    activated_experts = sum(c > 0 for c in input_regime['recipe']['counts'])
+                elif activated_experts is not None:
                     workload_params['activated_experts'] = activated_experts
                 # EP grid: pairs routed to this rank's experts (None = all pairs)
                 local_pairs = (
@@ -1417,6 +1424,11 @@ class Profiler:
                                 num_tokens=num_tokens_for_context,
                                 slot_mapping=slot_mapping_dict
                             ):
+                                if fused_moe is not None:
+                                    from vllm.forward_context import get_forward_context
+                                    ctx = get_forward_context()
+                                    if getattr(ctx, 'all_moe_layers', None) is not None:
+                                        ctx.moe_layer_index = ctx.all_moe_layers.index(fused_moe.layer_name)
                                 call_module_with_recorded_arguments(callable_obj, positional_tensors, kwarg_tensors)
                     else:
                         with set_current_vllm_config(self.module_caller.vllm_config):
@@ -1427,6 +1439,11 @@ class Profiler:
                                 num_tokens=num_tokens_for_context,
                                 slot_mapping=slot_mapping_dict
                             ):
+                                if fused_moe is not None:
+                                    from vllm.forward_context import get_forward_context
+                                    ctx = get_forward_context()
+                                    if getattr(ctx, 'all_moe_layers', None) is not None:
+                                        ctx.moe_layer_index = ctx.all_moe_layers.index(fused_moe.layer_name)
                                 callable_obj(*args, **kwargs)
 
                 run_fn = run_callable_with_context if forward_context else run_callable
@@ -1450,13 +1467,21 @@ class Profiler:
                         # replays those exact kernels. _profile_with_batched_cuda_graph
                         # falls back to _profile_standard internally if capture fails.
                         from doolyprof.profiler.moe_hook import force_moe_routing
+                        regime = getattr(module, 'input_regime', None)
+                        expert_counts = None
+                        if regime is not None:
+                            from .input_regimes import replay_moe_counts
+                            expert_counts = replay_moe_counts(regime, workload_params.get('num_tokens'))
                         with force_moe_routing(fused_moe, workload_params.get('num_tokens'), activated_experts,
-                                               local_pairs=workload_params.get('local_pairs')):
+                                               local_pairs=workload_params.get('local_pairs'),
+                                               expert_counts=expert_counts,
+                                               preserve_router_work=regime is not None):
                             run_results = self._profile_with_batched_cuda_graph(
                                 run_fn=run_fn,
                                 warmup_runs=5,
                                 profile_runs=20,
-                                iterations_per_graph=10
+                                iterations_per_graph=10,
+                                **({'require_graph': True} if regime is not None else {})
                             )
                     else:
                         # Use batched CUDA graph profiling for other operations
@@ -1464,7 +1489,8 @@ class Profiler:
                             run_fn=run_fn,
                             warmup_runs=5,
                             profile_runs=20,
-                            iterations_per_graph=10
+                            iterations_per_graph=10,
+                            **({'require_graph': True} if getattr(module, 'input_regime', None) is not None else {})
                         )
 
                     # Use original inputs for shape tracking (before prepare_op_args wraps list args)

@@ -142,6 +142,11 @@ class TraceParser:
         profile_metadata: Optional[Dict[str, Any]] = None,
     ) -> List[ModuleInfo]:
 
+        from .execution import enabled as execution_enabled
+        if not execution_enabled() and any(
+                e.get('args', {}).get('dooly_input_regime') is not None for e in trace_events):
+            raise ValueError('Input-work trace requires DOOLY_EXECUTION_FINGERPRINT=1 during profiling')
+
         # return list of ModuleInfo
         module_infos: List[ModuleInfo] = []
         collective_infos: List[Any] = []
@@ -565,6 +570,7 @@ class TraceParser:
                 launch_spec=template.launch_spec,
                 execution_fingerprint=template.execution_fingerprint,
                 theta_timing_record=template.theta_timing_record,
+                input_regime=template.input_regime,
             )
 
             # Add module_info to anchor event

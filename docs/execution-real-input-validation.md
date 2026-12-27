@@ -206,3 +206,5 @@ compute or collective timings and preserves every prior timing row unchanged
 (1,343 compute and 2,871 collective rows before and after). GPUs 2 and 3 are
 released after validation. The focused CPU fingerprint/geometry/noninterference/
 padding regression suite passes 38 tests.
+
+Subsequent opt-in fixes and deeper validation of these gaps are documented in [input-sensitive profiling](execution-input-regimes.md). The limits above describe the earlier v2-only result.

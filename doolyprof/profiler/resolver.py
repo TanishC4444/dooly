@@ -484,6 +484,17 @@ class ModuleResolver:
         returns paths[0]'s layer_name, and running submodules at other paths
         trips a KeyError inside vLLM's per-layer metadata lookup.
         """
+        from .input_regimes import contract_for_module
+        regime = contract_for_module(module)
+        if regime is not None:
+            module.input_regime = regime
+            if regime['kind'] == 'requires_parent':
+                return False
+            if regime['kind'] == 'marlin_moe':
+                from .moe_hook import find_fused_moe
+                if find_fused_moe(callable_obj) is None:
+                    return False
+
         try:
             # Use get_layer_name_by_module to determine if forward context is needed
             layer_name = None

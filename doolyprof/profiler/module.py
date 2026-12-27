@@ -57,6 +57,7 @@ class ModuleInfo:
     # before trace deduplication; survives resolver IPC and JSON serialization.
     execution_fingerprint: Optional[dict] = None
     theta_timing_record: Optional[dict] = None
+    input_regime: Optional[dict] = None
 
     def reuse_state_hash(self, semantic_state):
         from doolyprof.profiler.theta_reuse import timing_state
@@ -69,15 +70,22 @@ class ModuleInfo:
         if self.is_collective_op:
             return ()
         if self.execution_fingerprint is None:
-            if not enabled():
+            if not enabled() and self.input_regime is None:
                 return ()
             self.execution_fingerprint = for_module(self)
         record = dict(self.execution_fingerprint)
         recorded_hash = record.pop("sha256", None)
         digest = hashlib.sha256(canonical_json(record).encode()).hexdigest()
         version = record.get("schema_version")
-        if version not in (1, 2) or recorded_hash != digest:
+        if version not in (1, 2, 3) or recorded_hash != digest:
             raise ValueError("Invalid execution fingerprint record")
+        if version == 3:
+            from .input_regimes import validate
+            validate(self.input_regime)
+            if record.get('input_regime') != self.input_regime['key']:
+                raise ValueError('Execution evidence and input reconstruction contract differ')
+        elif self.input_regime is not None:
+            raise ValueError('Input-aware replay cannot use legacy execution evidence')
         return (f"execution-v{version}", digest)
 
     # Convenience properties for accessing hierarchy info
@@ -119,6 +127,7 @@ class ModuleInfo:
             'state_hash': self.state_hash,
             'execution_fingerprint': self.execution_fingerprint,
             'theta_timing_record': self.theta_timing_record,
+            'input_regime': self.input_regime,
         }
 
         return result
@@ -146,6 +155,7 @@ class ModuleInfo:
             state_hash=data.get('state_hash', ''),
             execution_fingerprint=data.get('execution_fingerprint'),
             theta_timing_record=data.get('theta_timing_record'),
+            input_regime=data.get('input_regime'),
         )
 
     def _semantic_params_list(self) -> List[Dict[str, Any]]:
@@ -497,13 +507,16 @@ class ModuleComparator:
             seen_in_model: Set[str] = set()
             for position, (module, callable) in enumerate(mod_call_tuple):
                 signature = self._module_signature(module)
+                if getattr(module, 'input_regime', None) is not None and module.input_regime['kind'] == 'requires_parent':
+                    raise ValueError('Unreplayable input-sensitive child reached profiling planner')
                 sig_hash = self._hash_signature(signature)
                 sig_json = json.dumps(signature + (self._descendant_signature(module),),
                                       sort_keys=True, default=str)
                 if getattr(module, 'execution_fingerprint', None) is not None:
                     sig_json = json.dumps(signature + (self._descendant_signature(module),
                                           {"execution": module.execution_fingerprint,
-                                           "theta_timing": module.theta_timing_record}),
+                                           "theta_timing": module.theta_timing_record,
+                                           "input_regime": module.input_regime}),
                                           sort_keys=True, default=str)
 
                 # print(f"Model Name: {model_name}, Module Name: {module.module_name}, Hash: {sig_hash[:16]}...")

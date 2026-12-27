@@ -378,6 +378,18 @@ class InputGenerator:
                     #     # This handles Tensor? arguments that were None in the trace
                     #     inputs.append(None)
 
+        regime = getattr(self.module, 'input_regime', None)
+        if regime is not None:
+            from .input_regimes import validate, apply_silu_recipe
+            validate(regime)
+            if regime['kind'] == 'requires_parent':
+                raise ValueError('Resolve the enclosing input-sensitive native module before profiling')
+            if regime['kind'] == 'silu_packed_warps':
+                candidates = [x for x in inputs if isinstance(x, torch.Tensor)
+                              and x.ndim == 2 and x.shape[-1] == 2*regime['width']]
+                if len(candidates) != 1:
+                    raise ValueError('Cannot reconstruct the captured SiLU input in this callable')
+                apply_silu_recipe(candidates[0], regime)
         return inputs, workload_params
 
     def _generate_num_requests_sweep(self) -> List[int]:
@@ -396,6 +408,18 @@ class InputGenerator:
         (True -> attention path, False -> stateless path) so existing callers
         that bypass classification (e.g. profiler's raw-op path) keep working.
         """
+        regime = getattr(self.module, 'input_regime', None)
+        if regime is not None:
+            from .input_regimes import validate
+            validate(regime)
+            if regime['kind'] == 'requires_parent':
+                raise ValueError('Input-work evidence requires a replayable native parent')
+            # Input-work keys are validated at the observed physical workload.
+            # Never invent a routing/zero pattern at other sweep sizes.
+            config = dict(num_tokens=regime['rows'], num_requests=1)
+            self.batches = [config]
+            return self.batches
+
         if use_batch_config is True:
             return self._prepare_attention_inputs(mode)
         if use_batch_config is False:

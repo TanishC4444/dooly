@@ -150,7 +150,8 @@ def _local_pair_ids(num_tokens, top_k, activated, local_pairs, local_ids, remote
 
 
 @contextmanager
-def force_moe_routing(fused, num_tokens, activated_experts, local_pairs=None):
+def force_moe_routing(fused, num_tokens, activated_experts, local_pairs=None, *,
+                      expert_counts=None, preserve_router_work=False):
     """Patch ``fused.router._compute_routing`` so exactly ``activated_experts`` distinct
     experts fire for a batch of ``num_tokens`` tokens. Router-subclass-agnostic
     (FusedTopKRouter, GroupedTopKRouter, ...). Restores on exit.
@@ -160,7 +161,15 @@ def force_moe_routing(fused, num_tokens, activated_experts, local_pairs=None):
     experts. None keeps every pair local (the non-EP behaviour)."""
     top_k = moe_top_k(fused)
     local_ids, remote_ids = moe_expert_placement(fused)
-    if local_pairs is None:
+    if expert_counts is not None:
+        from .input_regimes import expert_ids_from_counts
+        if local_pairs is not None or remote_ids:
+            raise ValueError('Count-aware routing is not validated for expert parallelism')
+        if len(expert_counts) != len(local_ids) or sum(c > 0 for c in expert_counts) != activated_experts:
+            raise ValueError('Expert counts disagree with the routing inventory')
+        ids_list = [[local_ids[i] for i in row] for row in
+                    expert_ids_from_counts(expert_counts, num_tokens, top_k)]
+    elif local_pairs is None:
         if not (top_k <= activated_experts <= num_tokens * top_k):
             raise ValueError(
                 f"need top_k({top_k}) <= activated({activated_experts}) "
@@ -190,7 +199,8 @@ def force_moe_routing(fused, num_tokens, activated_experts, local_pairs=None):
         # indices_type is the dtype the caller wants the expert ids in (None
         # means the router's default, int32); extra keyword arguments such as
         # vLLM 0.32's input_ids are irrelevant to forced routing.
-        dt = torch.int32 if indices_type is None else indices_type
+        native = original(hidden_states, router_logits, indices_type, *args, **kwargs) if preserve_router_work else None
+        dt = native[1].dtype if native is not None else (torch.int32 if indices_type is None else indices_type)
         rows = hidden_states.shape[0]
         key = (dt, rows)
         if key not in ids_by_dtype:
@@ -204,7 +214,11 @@ def force_moe_routing(fused, num_tokens, activated_experts, local_pairs=None):
                     raise ValueError(f"forced routing for {num_tokens} tokens got {rows} rows")
                 ids, w = ids.repeat(rows // num_tokens, 1), weights.repeat(rows // num_tokens, 1)
             ids_by_dtype[key] = (w, ids)
-        return ids_by_dtype[key]
+        forced_weights, forced_ids = ids_by_dtype[key]
+        # Keep native top-k GPU work inside the timed operation. Reusing its
+        # weights also avoids substituting a new weight distribution. Only the
+        # assignment IDs are replaced to reconstruct the captured work regime.
+        return (native[0], forced_ids) if native is not None else (forced_weights, forced_ids)
 
     router._compute_routing = forced
     try:

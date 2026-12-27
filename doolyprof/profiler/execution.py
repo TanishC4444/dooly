@@ -89,6 +89,29 @@ def describe_execution(anchor, probe):
     return record
 
 
+def with_input_regime(fingerprint, regime):
+    """Bind observed work and a verified reconstruction contract in v3.
+
+    Recipe values are retained on ModuleInfo for profiling, not hashed. The
+    key contains only the validated work summary. Never mutate legacy records.
+    """
+    from .input_regimes import validate
+    import copy
+    validate(regime)
+    record = copy.deepcopy(fingerprint)
+    recorded = record.pop('sha256', None)
+    if recorded != hashlib.sha256(canonical_json(record).encode()).hexdigest():
+        raise ValueError('Invalid execution evidence before regime binding')
+    if record.get('schema_version') not in (1, 2):
+        raise ValueError('Input regimes require unbound execution evidence')
+    if record['schema_version'] != 2:
+        raise ValueError('Input regimes require observed v2 geometry')
+    record['schema_version'] = 3
+    record['input_regime'] = copy.deepcopy(regime['key'])
+    record['sha256'] = hashlib.sha256(canonical_json(record).encode()).hexdigest()
+    return record
+
+
 def for_module(info):
     anchor = info.anchor
     # Compile anchors are profiled by replaying the containing MODULE, not
@@ -102,7 +125,22 @@ def for_module(info):
         # guessed from dimensions. Older traces do not contain this field.
         if "Input Strides" in anchor.args:
             probe["input_strides"] = anchor.args["Input Strides"]
-    return describe_execution(anchor, probe)
+    record = describe_execution(anchor, probe)
+    from .input_regimes import contract_for_module
+    regime = contract_for_module(info)
+    if regime is not None:
+        info.input_regime = regime
+        kinds = [e['name'] for stream in record['streams'] for e in stream]
+        if regime['kind'] == 'silu_packed_warps':
+            matches = [e for stream in record['streams'] for e in stream
+                       if 'act_and_mul_kernel' in e['name'] and ', true, true, false>' in e['name']]
+            if (len(matches) != 1 or matches[0].get('grid') != [regime['rows'],1,1]
+                    or matches[0].get('block') != [regime['width']//8,1,1]):
+                raise ValueError('SiLU input summary does not match the validated native vec128 launch')
+        if regime['kind'] == 'marlin_moe' and not any('marlin_moe_wna16' in name for name in kinds):
+            raise ValueError('No validated MARLIN device work for captured routing regime')
+        return with_input_regime(record, regime)
+    return record
 
 
 def from_chrome_trace(trace, marker, probe):
