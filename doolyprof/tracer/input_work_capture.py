@@ -39,7 +39,7 @@ def capture(module, args, kwargs):
     import torch
     from torch.profiler import record_function
     from .tensor import strip_taints
-    from doolyprof.profiler.input_regimes import observe_silu, moe_record_from_counts
+    from doolyprof.profiler.input_regimes import observe_silu, observe_moe_counts
 
     if is_moe:
         # Device evidence is checked again when binding the final fingerprint.
@@ -129,7 +129,7 @@ def capture(module, args, kwargs):
                             raise ValueError(
                                 "Observed router IDs exceed the actual expert inventory"
                             )
-                        record = moe_record_from_counts(
+                        record = observe_moe_counts(
                             counts, int(ids.shape[0]), int(ids.shape[1])
                         )
                 _RECORDS[identifier] = record

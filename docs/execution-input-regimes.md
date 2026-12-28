@@ -22,6 +22,8 @@ TP1 without DP/EP. Capture rejects other runtimes/hardware and unsupported
 input contracts. Real-weight tracing is required; the normal operation
 profiler still uses its declared dummy-weight loading workflow. The new flag
 is experimental and off by default. Existing v1/v2 namespaces remain unchanged.
+The [targeted alias follow-up](execution-input-aliases.md) adds bounded SiLU
+sharing and a validated active-expert footprint for large MoE workloads.
 Input-aware records use execution-v3, retain their recipe through serialization
 and database export, and cannot reuse legacy v1/v2 timings.
 
@@ -60,12 +62,16 @@ The supported MoE contract is the tested Qwen3 configuration: BF16 hidden width
 2048, 128 local experts, top-k 8 and 32–512 physical rows. On A100 the FP8
 checkpoint uses **weight-only MARLIN**, not native FP8 tensor-core GEMM.
 
-The key adds **total padded expert tiles**, with the backend's actual block-size
-selection, expert count and top-k. It does not hash expert identities, exact
+Legacy keys add **total padded expert tiles**, with the backend's actual block-size
+selection, expert count and top-k. New captures at 256–512 rows use four-tile
+bins only when all experts are active. Partial-active routes retain exact tiles
+and add a four-expert footprint bin (exact active count below 64 active experts).
+See the [prospective evidence and scope](execution-input-aliases.md). It does not hash expert identities, exact
 routing assignments, weights or the full expert-count vector. Exact local
-counts are retained separately as a reconstruction recipe. Routes with the
-same total tiled work can reuse a timing despite different exact assignments.
-The separate activated-experts axis does not redundantly split these v3 rows.
+counts are retained separately as a reconstruction recipe. Routes in the same validated work class can reuse a timing despite different
+exact assignments.
+The separate activated-experts profile-grid axis stays suppressed; the required
+large-route footprint distinction is now recorded in the input-work key.
 
 The profiler constructs distinct top-k expert assignments that exactly reproduce
 the recorded expert counts. It preserves the native top-k router GPU work and

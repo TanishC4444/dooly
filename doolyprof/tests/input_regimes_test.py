@@ -347,5 +347,193 @@ class IntegrationTests(unittest.TestCase):
             InputGenerator(m).prepare_inputs("vidur")
 
 
+class AliasTests(unittest.TestCase):
+    def test_silu_uniform_pair_permutations_share_only_their_class(self):
+        import torch
+        from doolyprof.profiler.input_regimes import (
+            observe_silu,
+            key,
+            apply_silu_recipe,
+        )
+
+        records = []
+        for mask in (15, 240, 85, 170):
+            x = torch.full((4, 3072), 0.375, dtype=torch.bfloat16)
+            for j in range(8):
+                if mask & (1 << j):
+                    x[:, j:1536:8] = 0
+            before = x.clone()
+            record = observe_silu(x)
+            self.assertTrue(torch.equal(x, before))
+            self.assertTrue(record["recipe"]["uniform_pairs"])
+            replay = torch.ones_like(x)
+            apply_silu_recipe(replay, record)
+            self.assertEqual(key(observe_silu(replay)), key(record))
+            records.append(record)
+        self.assertEqual(records[0], records[1])
+        self.assertEqual(records[2], records[3])
+        self.assertNotEqual(key(records[0]), key(records[2]))
+
+    def test_silu_partial_lanes_and_mixed_spatial_masks_remain_exact(self):
+        import torch
+        from doolyprof.profiler.input_regimes import observe_silu, key
+
+        sparse = torch.ones((4, 3072), dtype=torch.float16)
+        for j in range(4):
+            sparse[:, j:1536:256] = 0
+        self.assertNotIn("uniform_pairs", observe_silu(sparse)["recipe"])
+        mixed = torch.ones_like(sparse)
+        mixed[:2, :1536].reshape(2, -1, 8)[:, :, :4] = 0
+        mixed[2:, :1536].reshape(2, -1, 8)[:, :, 4:] = 0
+        self.assertNotIn("uniform_pairs", observe_silu(mixed)["recipe"])
+        dense = torch.ones_like(sparse)
+        self.assertNotEqual(key(observe_silu(sparse)), key(observe_silu(dense)))
+
+    def test_silu_untested_wide_rows_and_mixed_pair_layout_stay_legacy(self):
+        import torch
+        from doolyprof.profiler.input_regimes import observe_silu
+
+        for n, expected in ((32, True), (33, False)):
+            x = torch.ones((n, 16384), dtype=torch.float16)
+            for j in range(4):
+                x[:, j:8192:8] = 0
+            self.assertEqual(
+                observe_silu(x)["recipe"].get("uniform_pairs", False), expected
+            )
+        x = torch.ones((4, 3072), dtype=torch.float16)
+        for j in (3, 5, 6, 7):  # Rejected unrestricted four-component class.
+            x[:, j:1536:8] = 0
+        self.assertNotIn("uniform_pairs", observe_silu(x)["recipe"])
+
+    def test_legacy_uniform_silu_recipe_keeps_its_original_key(self):
+        import torch
+        from doolyprof.profiler.input_regimes import (
+            observe_silu,
+            key,
+            apply_silu_recipe,
+        )
+
+        x = torch.ones((4, 3072), dtype=torch.float16)
+        x[:, :1536].reshape(4, -1, 8)[:, :, :4] = 0
+        old = observe_silu(x, uniform_pair_alias=False)
+        new = observe_silu(x)
+        self.assertNotEqual(key(old), key(new))
+        reconstructed = torch.ones_like(x)
+        apply_silu_recipe(reconstructed, old)
+        self.assertEqual(
+            key(observe_silu(reconstructed, uniform_pair_alias=False)), key(old)
+        )
+
+    @staticmethod
+    def counts(extra):
+        n = 276
+        q, r = divmod(n * 8, 128)
+        counts = [q + int(i < r) for i in range(128)]
+        for i in range(extra):
+            need = 33 - counts[i]
+            counts[i] = 33
+            for j in range(extra, 128):
+                amount = min(need, counts[j] - 1)
+                counts[j] -= amount
+                need -= amount
+                if not need:
+                    break
+        return counts
+
+    def test_moe_bucket_reuses_nearby_tiles_but_preserves_exact_recipe(self):
+        from doolyprof.profiler.input_regimes import (
+            moe_record_from_counts,
+            key,
+            replay_moe_counts,
+        )
+
+        a = moe_record_from_counts(self.counts(1), 276, 8, tile_bucket_size=4)
+        b = moe_record_from_counts(self.counts(3), 276, 8, tile_bucket_size=4)
+        c = moe_record_from_counts(self.counts(4), 276, 8, tile_bucket_size=4)
+        self.assertEqual(key(a), key(b))
+        self.assertNotEqual(key(a), key(c))
+        self.assertEqual(replay_moe_counts(a, 276), self.counts(1))
+        self.assertEqual(replay_moe_counts(b, 276), self.counts(3))
+        old = moe_record_from_counts(self.counts(1), 276, 8)
+        self.assertNotEqual(key(old), key(a))
+
+    def test_moe_bucket_rejects_inactive_experts_and_small_rows(self):
+        from doolyprof.profiler.input_regimes import moe_record_from_counts
+
+        partial = [32] * 128
+        partial[0], partial[1] = 0, 64
+        with self.assertRaisesRegex(ValueError, "all-active"):
+            moe_record_from_counts(partial, 512, 8, tile_bucket_size=4)
+        # Legacy records remain accepted; no blanket rewrite of old data.
+        moe_record_from_counts(partial, 512, 8)
+        with self.assertRaisesRegex(ValueError, "all-active"):
+            moe_record_from_counts([2] * 128, 32, 8, tile_bucket_size=4)
+        with self.assertRaisesRegex(ValueError, "Unsupported"):
+            moe_record_from_counts(self.counts(1), 276, 8, tile_bucket_size=8)
+
+    @staticmethod
+    def partial_counts(active):
+        total_tiles, n, block = 131, 276, 32
+        tiles = [
+            total_tiles // active + int(i < total_tiles % active) for i in range(active)
+        ]
+        counts = [(t - 1) * block + 1 for t in tiles]
+        remaining = n * 8 - sum(counts)
+        for i, t in enumerate(tiles):
+            amount = min(remaining, min(t * block, n) - counts[i])
+            counts[i] += amount
+            remaining -= amount
+        assert not remaining
+        return counts + [0] * (128 - active)
+
+    def test_partial_moe_nearby_active_counts_share_without_crossing_work_classes(self):
+        from doolyprof.profiler.input_regimes import (
+            observe_moe_counts,
+            moe_record_from_counts,
+            key,
+        )
+
+        a = observe_moe_counts(self.partial_counts(124), 276, 8)
+        b = observe_moe_counts(self.partial_counts(127), 276, 8)
+        c = observe_moe_counts(self.partial_counts(89), 276, 8)
+        self.assertEqual(key(a), key(b))
+        self.assertNotEqual(key(a), key(c))
+        self.assertEqual(a["key"]["total_tiles"], c["key"]["total_tiles"])
+        self.assertEqual(a["key"]["active_expert_bucket_start"], 124)
+        # The old tile-only identity merged these distinct active footprints.
+        self.assertEqual(
+            key(moe_record_from_counts(self.partial_counts(127), 276, 8)),
+            key(moe_record_from_counts(self.partial_counts(89), 276, 8)),
+        )
+
+    def test_small_moe_scope_remains_legacy_and_sparse_expert_sets_are_exact(self):
+        from doolyprof.profiler.input_regimes import (
+            observe_moe_counts,
+            moe_record_from_counts,
+        )
+
+        small = [32] * 8 + [0] * 120
+        self.assertEqual(
+            observe_moe_counts(small, 32, 8), moe_record_from_counts(small, 32, 8)
+        )
+        sparse = observe_moe_counts([512] * 8 + [0] * 120, 512, 8)
+        self.assertEqual(sparse["key"]["active_expert_bucket_size"], 1)
+        self.assertEqual(sparse["key"]["active_expert_bucket_start"], 8)
+
+    def test_alias_record_tampering_fails_validation(self):
+        import copy
+        from doolyprof.profiler.input_regimes import moe_record_from_counts, validate
+
+        record = moe_record_from_counts(self.counts(1), 276, 8, tile_bucket_size=4)
+        bad = copy.deepcopy(record)
+        bad["key"]["tile_bucket_start"] += 4
+        with self.assertRaises(ValueError):
+            validate(bad)
+        bad = copy.deepcopy(record)
+        bad["recipe"]["tile_bucket_size"] = True
+        with self.assertRaises(ValueError):
+            validate(bad)
+
+
 if __name__ == "__main__":
     unittest.main()
