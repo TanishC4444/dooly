@@ -506,6 +506,28 @@ class AliasTests(unittest.TestCase):
             key(moe_record_from_counts(self.partial_counts(89), 276, 8)),
         )
 
+    def test_natural_moe_low_active_footprints_remain_exact(self):
+        # Synthetic contract records; GPU timings are in the natural validation report.
+        from doolyprof.profiler.input_regimes import (
+            observe_moe_counts, moe_record_from_counts, key, validate,
+        )
+
+        for active in (64, 73, 75, 80, 95):
+            record = observe_moe_counts(self.partial_counts(active), 276, 8)
+            self.assertEqual(record["key"]["active_expert_bucket_size"], 1)
+            self.assertEqual(record["key"]["active_expert_bucket_start"], active)
+        low = [observe_moe_counts(self.partial_counts(a), 276, 8) for a in (73, 75)]
+        self.assertNotEqual(key(low[0]), key(low[1]))
+        high = [observe_moe_counts(self.partial_counts(a), 276, 8) for a in (96, 99)]
+        self.assertEqual(key(high[0]), key(high[1]))
+        self.assertEqual(high[0]["key"]["active_expert_bucket_size"], 4)
+        # Old records retain their historical identity; new captures do not relabel them.
+        old = [moe_record_from_counts(self.partial_counts(a), 276, 8,
+                                     active_bucket_size=4) for a in (73, 75)]
+        self.assertEqual(key(old[0]), key(old[1]))
+        self.assertEqual(validate(old[0]), old[0])
+        self.assertNotEqual(key(old[0]), key(low[0]))
+
     def test_small_moe_scope_remains_legacy_and_sparse_expert_sets_are_exact(self):
         from doolyprof.profiler.input_regimes import (
             observe_moe_counts,

@@ -1,0 +1,1130 @@
+{
+  "production_commit": "d072b3aefa7c3b5548cf941d94c2a33ecdd7f538",
+  "models": {
+    "original": {
+      "score": {
+        "model": "original",
+        "scope": "Natural benchmark prompt prefixes, same architecture held-out weights; actual normal CLI signature/DB stock noncontext lookup vs independent real-weight native graph oracle. Not full model/simulator accuracy.",
+        "summary": {
+          "off": {
+            "observations": 816,
+            "native_profiles": 650,
+            "observed_hash_shape_groups": 2,
+            "observed_timing_rows": 10,
+            "mean_error_pct": 18.893244866790127,
+            "median_error_pct": 18.723513359880158,
+            "max_error_pct": 34.20437529964359,
+            "gt5": 816,
+            "gt10": 786,
+            "robust_mean_error_pct": 18.917668052260513,
+            "robust_gt5": 816,
+            "confirmed_gt5": 816
+          },
+          "key_off": {
+            "observations": 816,
+            "native_profiles": 2,
+            "observed_hash_shape_groups": 2,
+            "observed_timing_rows": 2,
+            "mean_error_pct": 11.554701296798457,
+            "median_error_pct": 10.635462144427809,
+            "max_error_pct": 31.723844510941078,
+            "gt5": 637,
+            "gt10": 429,
+            "robust_mean_error_pct": 11.585025515953197,
+            "robust_gt5": 637,
+            "confirmed_gt5": 556
+          },
+          "tile": {
+            "observations": 816,
+            "native_profiles": 85,
+            "observed_hash_shape_groups": 85,
+            "observed_timing_rows": 85,
+            "mean_error_pct": 2.3435496210301263,
+            "median_error_pct": 1.9263323983309433,
+            "max_error_pct": 10.804383909706484,
+            "gt5": 60,
+            "gt10": 2,
+            "robust_mean_error_pct": 2.3331043929406747,
+            "robust_gt5": 61,
+            "confirmed_gt5": 41
+          },
+          "exact": {
+            "observations": 816,
+            "native_profiles": 555,
+            "observed_hash_shape_groups": 555,
+            "observed_timing_rows": 555,
+            "mean_error_pct": 1.765302872478383,
+            "median_error_pct": 1.5667589854648223,
+            "max_error_pct": 6.018225522649034,
+            "gt5": 7,
+            "gt10": 0,
+            "robust_mean_error_pct": 1.7953296043178661,
+            "robust_gt5": 0,
+            "confirmed_gt5": 0
+          },
+          "current": {
+            "observations": 816,
+            "native_profiles": 299,
+            "observed_hash_shape_groups": 299,
+            "observed_timing_rows": 299,
+            "mean_error_pct": 1.8271335924941972,
+            "median_error_pct": 1.5702280671058222,
+            "max_error_pct": 6.890692637517359,
+            "gt5": 15,
+            "gt10": 0,
+            "robust_mean_error_pct": 1.8424676883977453,
+            "robust_gt5": 6,
+            "confirmed_gt5": 1
+          },
+          "narrow": {
+            "observations": 816,
+            "native_profiles": 495,
+            "observed_hash_shape_groups": 495,
+            "observed_timing_rows": 495,
+            "mean_error_pct": 1.7764596299950364,
+            "median_error_pct": 1.5722810477296734,
+            "max_error_pct": 6.890692637517359,
+            "gt5": 7,
+            "gt10": 0,
+            "robust_mean_error_pct": 1.7977698308151233,
+            "robust_gt5": 3,
+            "confirmed_gt5": 0
+          }
+        },
+        "comparisons": {
+          "off_vs_current": {
+            "fixed_gt5": 801,
+            "new_gt5": 0,
+            "fixed_gt10": 786,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 815,
+            "new_confirmed_gt5": 0
+          },
+          "key_off_vs_current": {
+            "fixed_gt5": 626,
+            "new_gt5": 4,
+            "fixed_gt10": 429,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 555,
+            "new_confirmed_gt5": 0
+          },
+          "tile_vs_current": {
+            "fixed_gt5": 49,
+            "new_gt5": 4,
+            "fixed_gt10": 2,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 40,
+            "new_confirmed_gt5": 0
+          },
+          "exact_vs_current": {
+            "fixed_gt5": 2,
+            "new_gt5": 10,
+            "fixed_gt10": 0,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 0,
+            "new_confirmed_gt5": 1
+          },
+          "off_vs_narrow": {
+            "fixed_gt5": 809,
+            "new_gt5": 0,
+            "fixed_gt10": 786,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 816,
+            "new_confirmed_gt5": 0
+          },
+          "key_off_vs_narrow": {
+            "fixed_gt5": 633,
+            "new_gt5": 3,
+            "fixed_gt10": 429,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 556,
+            "new_confirmed_gt5": 0
+          },
+          "tile_vs_narrow": {
+            "fixed_gt5": 55,
+            "new_gt5": 2,
+            "fixed_gt10": 2,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 41,
+            "new_confirmed_gt5": 0
+          },
+          "exact_vs_narrow": {
+            "fixed_gt5": 2,
+            "new_gt5": 2,
+            "fixed_gt10": 0,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 0,
+            "new_confirmed_gt5": 0
+          },
+          "current_vs_narrow": {
+            "fixed_gt5": 8,
+            "new_gt5": 0,
+            "fixed_gt10": 0,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 1,
+            "new_confirmed_gt5": 0
+          }
+        },
+        "oracle_noisy_gt5": 4,
+        "observed_current_groups_already_within5_with_key_off": 77,
+        "repeat_new_profiles": 1,
+        "repeat_new_profile_examples": [
+          {
+            "observation_id": "repeat-math-l40:9",
+            "module": "model.layers.9.mlp.experts",
+            "case": "repeat-math-l40",
+            "rows": 400,
+            "signature": "b3941832f16d4df053741385a8d3b5f1485672cf489fd05093469fec3d366882",
+            "prediction_us": 473.6000061035156,
+            "oracle_us": 494.0800189971924,
+            "error_pct": 4.145080170463878,
+            "robust_error_pct": 3.2932549802024536,
+            "confirmed_gt5": false,
+            "oracle_range_pct": 2.9222874555486507
+          }
+        ],
+        "oracle_buffer_policy": "exact_production_Profiler_timer_static_input_discarded_outputs_primary_first_block_robust_six_blocks",
+        "timing_contention_file": "<study_root>/timing.contended",
+        "timing_contention": false
+      },
+      "workflows": {
+        "off": {
+          "policy": "off",
+          "model": "Qwen/Qwen3-30B-A3B-FP8",
+          "total_rows": 2970,
+          "seed_rows": 2320,
+          "new_rows": 650,
+          "moe_rows": 650,
+          "moe_signatures": 2,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 177.9141387939453,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "driver_seed_accounting": {
+            "seed_rows": 0,
+            "new_rows": 2970,
+            "note": "Driver began before external explicit seeds were installed; compiled report accounts for their retained manifests."
+          }
+        },
+        "key_off": {
+          "policy": "key_off",
+          "model": "Qwen/Qwen3-30B-A3B-FP8",
+          "total_rows": 2322,
+          "seed_rows": 0,
+          "new_rows": 2322,
+          "moe_rows": 2,
+          "moe_signatures": 2,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 425.39902091026306,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate"
+        },
+        "tile": {
+          "policy": "tile",
+          "model": "Qwen/Qwen3-30B-A3B-FP8",
+          "total_rows": 2405,
+          "seed_rows": 2320,
+          "new_rows": 85,
+          "moe_rows": 85,
+          "moe_signatures": 85,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 558.9480016231537,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "driver_seed_accounting": {
+            "seed_rows": 0,
+            "new_rows": 2405,
+            "note": "Driver began before external explicit seeds were installed; compiled report accounts for their retained manifests."
+          }
+        },
+        "exact": {
+          "policy": "exact",
+          "model": "Qwen/Qwen3-30B-A3B-FP8",
+          "total_rows": 2875,
+          "seed_rows": 2320,
+          "new_rows": 555,
+          "moe_rows": 555,
+          "moe_signatures": 555,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 218.52983355522156,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "driver_seed_accounting": {
+            "seed_rows": 0,
+            "new_rows": 2875,
+            "note": "Driver began before external explicit seeds were installed; compiled report accounts for their retained manifests."
+          }
+        },
+        "current": {
+          "policy": "current",
+          "model": "Qwen/Qwen3-30B-A3B-FP8",
+          "total_rows": 2619,
+          "seed_rows": 0,
+          "new_rows": 2619,
+          "moe_rows": 299,
+          "moe_signatures": 299,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 261.3428604602814,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate"
+        },
+        "narrow": {
+          "policy": "narrow",
+          "model": "Qwen/Qwen3-30B-A3B-FP8",
+          "total_rows": 2815,
+          "seed_rows": 2815,
+          "new_rows": 0,
+          "moe_rows": 495,
+          "moe_signatures": 495,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 162.40006566047668,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "driver_seed_accounting": {
+            "seed_rows": 0,
+            "new_rows": 2815,
+            "note": "Driver began before external explicit seeds were installed; compiled report accounts for their retained manifests."
+          }
+        }
+      },
+      "oracle": {
+        "completed": true,
+        "buffer_policy": "exact_production_Profiler_timer_static_input_discarded_outputs_primary_first_block_robust_six_blocks",
+        "observations": 816,
+        "model": "Qwen/Qwen3-30B-A3B-FP8",
+        "scope": "Clean independent real-weight native MoE; natural learned router IDs identical to capture; CUDAgraph10 ops,12 timing blocks; no routing intervention"
+      },
+      "capture_cases": 17,
+      "capture_observations": 816,
+      "physical_rows": [
+        320,
+        400
+      ],
+      "dispatcher_modes": [
+        "NONE"
+      ],
+      "capture_sizes": [],
+      "active_expert_range": [
+        61,
+        125
+      ],
+      "native_router_exact": true,
+      "native_numerics_passed": 816,
+      "robust_vs_primary_mean_abs_pct": 0.5143425122501886,
+      "runtime": {
+        "base_commit": "d072b3aefa7c3b5548cf941d94c2a33ecdd7f538",
+        "model": "Qwen/Qwen3-30B-A3B-FP8",
+        "flags": {
+          "DOOLY_EXECUTION_FINGERPRINT": "1",
+          "DOOLY_INPUT_REGIMES": "1"
+        },
+        "capture_sizes": [],
+        "cudagraph_mode": "NONE",
+        "compilation_mode": "CompilationMode.NONE",
+        "scheduler": {
+          "max_model_len": 512,
+          "max_num_seqs": 263,
+          "max_num_batched_tokens": 521
+        },
+        "scope": "Natural model prefill, read-only sidecars, no model walltimes used"
+      },
+      "observed_scheduler_states": [
+        {
+          "scheduler": {
+            "prefill": [
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ]
+            ],
+            "decode": [],
+            "total_tokens": 320
+          },
+          "dispatch": {
+            "mode": "NONE",
+            "physical_rows": 320,
+            "eligible": false
+          }
+        },
+        {
+          "scheduler": {
+            "prefill": [
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ]
+            ],
+            "decode": [],
+            "total_tokens": 400
+          },
+          "dispatch": {
+            "mode": "NONE",
+            "physical_rows": 400,
+            "eligible": false
+          }
+        }
+      ]
+    },
+    "heldout": {
+      "score": {
+        "model": "heldout",
+        "scope": "Natural benchmark prompt prefixes, same architecture held-out weights; actual normal CLI signature/DB stock noncontext lookup vs independent real-weight native graph oracle. Not full model/simulator accuracy.",
+        "summary": {
+          "off": {
+            "observations": 816,
+            "native_profiles": 650,
+            "observed_hash_shape_groups": 2,
+            "observed_timing_rows": 10,
+            "mean_error_pct": 17.63529784366871,
+            "median_error_pct": 17.403349616618975,
+            "max_error_pct": 34.71305475782454,
+            "gt5": 814,
+            "gt10": 730,
+            "robust_mean_error_pct": 17.675569121492693,
+            "robust_gt5": 813,
+            "confirmed_gt5": 813
+          },
+          "key_off": {
+            "observations": 816,
+            "native_profiles": 2,
+            "observed_hash_shape_groups": 2,
+            "observed_timing_rows": 2,
+            "mean_error_pct": 13.228193112526816,
+            "median_error_pct": 12.450281332600943,
+            "max_error_pct": 43.87046674519599,
+            "gt5": 667,
+            "gt10": 498,
+            "robust_mean_error_pct": 13.21976964323111,
+            "robust_gt5": 666,
+            "confirmed_gt5": 609
+          },
+          "tile": {
+            "observations": 816,
+            "native_profiles": 96,
+            "observed_hash_shape_groups": 94,
+            "observed_timing_rows": 94,
+            "mean_error_pct": 1.853232066384864,
+            "median_error_pct": 1.504441737759149,
+            "max_error_pct": 11.494250822824359,
+            "gt5": 36,
+            "gt10": 1,
+            "robust_mean_error_pct": 1.8583366854912886,
+            "robust_gt5": 35,
+            "confirmed_gt5": 20
+          },
+          "exact": {
+            "observations": 816,
+            "native_profiles": 900,
+            "observed_hash_shape_groups": 560,
+            "observed_timing_rows": 560,
+            "mean_error_pct": 1.7179191198748553,
+            "median_error_pct": 1.5406233831967042,
+            "max_error_pct": 6.382975939228864,
+            "gt5": 5,
+            "gt10": 0,
+            "robust_mean_error_pct": 1.7550533764537428,
+            "robust_gt5": 2,
+            "confirmed_gt5": 0
+          },
+          "current": {
+            "observations": 816,
+            "native_profiles": 421,
+            "observed_hash_shape_groups": 322,
+            "observed_timing_rows": 322,
+            "mean_error_pct": 1.745996610757011,
+            "median_error_pct": 1.5354011533057876,
+            "max_error_pct": 6.48334267787114,
+            "gt5": 7,
+            "gt10": 0,
+            "robust_mean_error_pct": 1.7688399226086697,
+            "robust_gt5": 2,
+            "confirmed_gt5": 0
+          },
+          "narrow": {
+            "observations": 816,
+            "native_profiles": 773,
+            "observed_hash_shape_groups": 517,
+            "observed_timing_rows": 517,
+            "mean_error_pct": 1.5957474196808605,
+            "median_error_pct": 1.373917852266071,
+            "max_error_pct": 6.43913159041376,
+            "gt5": 7,
+            "gt10": 0,
+            "robust_mean_error_pct": 1.618776024261224,
+            "robust_gt5": 3,
+            "confirmed_gt5": 0
+          }
+        },
+        "comparisons": {
+          "off_vs_current": {
+            "fixed_gt5": 807,
+            "new_gt5": 0,
+            "fixed_gt10": 730,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 813,
+            "new_confirmed_gt5": 0
+          },
+          "key_off_vs_current": {
+            "fixed_gt5": 664,
+            "new_gt5": 4,
+            "fixed_gt10": 498,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 609,
+            "new_confirmed_gt5": 0
+          },
+          "tile_vs_current": {
+            "fixed_gt5": 31,
+            "new_gt5": 2,
+            "fixed_gt10": 1,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 20,
+            "new_confirmed_gt5": 0
+          },
+          "exact_vs_current": {
+            "fixed_gt5": 2,
+            "new_gt5": 4,
+            "fixed_gt10": 0,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 0,
+            "new_confirmed_gt5": 0
+          },
+          "off_vs_narrow": {
+            "fixed_gt5": 807,
+            "new_gt5": 0,
+            "fixed_gt10": 730,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 813,
+            "new_confirmed_gt5": 0
+          },
+          "key_off_vs_narrow": {
+            "fixed_gt5": 665,
+            "new_gt5": 5,
+            "fixed_gt10": 498,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 609,
+            "new_confirmed_gt5": 0
+          },
+          "tile_vs_narrow": {
+            "fixed_gt5": 31,
+            "new_gt5": 2,
+            "fixed_gt10": 1,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 20,
+            "new_confirmed_gt5": 0
+          },
+          "exact_vs_narrow": {
+            "fixed_gt5": 1,
+            "new_gt5": 3,
+            "fixed_gt10": 0,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 0,
+            "new_confirmed_gt5": 0
+          },
+          "current_vs_narrow": {
+            "fixed_gt5": 1,
+            "new_gt5": 1,
+            "fixed_gt10": 0,
+            "new_gt10": 0,
+            "fixed_confirmed_gt5": 0,
+            "new_confirmed_gt5": 0
+          }
+        },
+        "oracle_noisy_gt5": 11,
+        "observed_current_groups_already_within5_with_key_off": 75,
+        "repeat_new_profiles": 4,
+        "repeat_new_profile_examples": [
+          {
+            "observation_id": "repeat-math-l40:8",
+            "module": "model.layers.8.mlp.experts",
+            "case": "repeat-math-l40",
+            "rows": 400,
+            "signature": "b1510059c087f33f42eee1fef84b20795867ae41f57f3045ed18a3371040e778",
+            "prediction_us": 485.3759765625,
+            "oracle_us": 508.8768005371094,
+            "error_pct": 4.618175548542347,
+            "robust_error_pct": 3.7563501307680935,
+            "confirmed_gt5": false,
+            "oracle_range_pct": 2.8976791430220614
+          },
+          {
+            "observation_id": "repeat-math-l40:9",
+            "module": "model.layers.9.mlp.experts",
+            "case": "repeat-math-l40",
+            "rows": 400,
+            "signature": "d411e0ce7283cb5c153788d724549ef448613054e9e9cbcc67960662f829e55d",
+            "prediction_us": 488.3456230163574,
+            "oracle_us": 493.6192035675049,
+            "error_pct": 1.0683499574234645,
+            "robust_error_pct": 2.9803648291069074,
+            "confirmed_gt5": false,
+            "oracle_range_pct": 3.962240912215059
+          },
+          {
+            "observation_id": "repeat-math-l40:17",
+            "module": "model.layers.17.mlp.experts",
+            "case": "repeat-math-l40",
+            "rows": 400,
+            "signature": "fed8bcf8655197f8e729f959c02210bab84fa0d930395a402c9fe999180ff9a0",
+            "prediction_us": 466.6368007659912,
+            "oracle_us": 485.4272127151489,
+            "error_pct": 3.870902054307368,
+            "robust_error_pct": 2.5344901081214566,
+            "confirmed_gt5": false,
+            "oracle_range_pct": 3.6072172438775807
+          },
+          {
+            "observation_id": "repeat-math-l40:28",
+            "module": "model.layers.28.mlp.experts",
+            "case": "repeat-math-l40",
+            "rows": 400,
+            "signature": "0a9c28b24ef8e107e40f16f0620a71fb726be41ceb2a0408cd4fe2f030ffea38",
+            "prediction_us": 463.87200355529785,
+            "oracle_us": 479.9999952316284,
+            "error_pct": 3.3599982992807864,
+            "robust_error_pct": 2.997856611919225,
+            "confirmed_gt5": false,
+            "oracle_range_pct": 1.855999249776197
+          }
+        ],
+        "oracle_buffer_policy": "exact_production_Profiler_timer_static_input_discarded_outputs_primary_first_block_robust_six_blocks",
+        "timing_contention_file": "<study_root>/timing.contended",
+        "timing_contention": false
+      },
+      "workflows": {
+        "off": {
+          "policy": "off",
+          "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+          "total_rows": 3104,
+          "seed_rows": 2970,
+          "new_rows": 134,
+          "moe_rows": 650,
+          "moe_signatures": 2,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 151.06062293052673,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "additional_moe_rows": 0
+        },
+        "key_off": {
+          "policy": "key_off",
+          "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+          "total_rows": 2456,
+          "seed_rows": 2322,
+          "new_rows": 134,
+          "moe_rows": 2,
+          "moe_signatures": 2,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 165.70636916160583,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "additional_moe_rows": 0
+        },
+        "tile": {
+          "policy": "tile",
+          "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+          "total_rows": 2550,
+          "seed_rows": 2405,
+          "new_rows": 145,
+          "moe_rows": 96,
+          "moe_signatures": 96,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 197.27774310112,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "additional_moe_rows": 11
+        },
+        "exact": {
+          "policy": "exact",
+          "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+          "total_rows": 3354,
+          "seed_rows": 2875,
+          "new_rows": 479,
+          "moe_rows": 900,
+          "moe_signatures": 900,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 251.3620400428772,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "additional_moe_rows": 345
+        },
+        "current": {
+          "policy": "current",
+          "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+          "total_rows": 2875,
+          "seed_rows": 2619,
+          "new_rows": 256,
+          "moe_rows": 421,
+          "moe_signatures": 421,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 223.6334319114685,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "additional_moe_rows": 122
+        },
+        "narrow": {
+          "policy": "narrow",
+          "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+          "total_rows": 3227,
+          "seed_rows": 2815,
+          "new_rows": 412,
+          "moe_rows": 773,
+          "moe_signatures": 773,
+          "repeat_added_rows": 0,
+          "old_rows_unchanged": true,
+          "export_verify_import": true,
+          "seconds": 260.58660650253296,
+          "scope": "Unmodified CLI profile/resolve/SQLite/export except study-only constant-key control; observed natural trace; timing requires idle GPU gate",
+          "additional_moe_rows": 278
+        }
+      },
+      "oracle": {
+        "completed": true,
+        "buffer_policy": "exact_production_Profiler_timer_static_input_discarded_outputs_primary_first_block_robust_six_blocks",
+        "observations": 816,
+        "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+        "scope": "Clean independent real-weight native MoE; natural learned router IDs identical to capture; CUDAgraph10 ops,12 timing blocks; no routing intervention"
+      },
+      "capture_cases": 17,
+      "capture_observations": 816,
+      "physical_rows": [
+        320,
+        400
+      ],
+      "dispatcher_modes": [
+        "NONE"
+      ],
+      "capture_sizes": [],
+      "active_expert_range": [
+        48,
+        122
+      ],
+      "native_router_exact": true,
+      "native_numerics_passed": 816,
+      "robust_vs_primary_mean_abs_pct": 0.4533054067690595,
+      "runtime": {
+        "base_commit": "d072b3aefa7c3b5548cf941d94c2a33ecdd7f538",
+        "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+        "flags": {
+          "DOOLY_EXECUTION_FINGERPRINT": "1",
+          "DOOLY_INPUT_REGIMES": "1"
+        },
+        "capture_sizes": [],
+        "cudagraph_mode": "NONE",
+        "compilation_mode": "CompilationMode.NONE",
+        "scheduler": {
+          "max_model_len": 512,
+          "max_num_seqs": 263,
+          "max_num_batched_tokens": 521
+        },
+        "scope": "Natural model prefill, read-only sidecars, no model walltimes used"
+      },
+      "observed_scheduler_states": [
+        {
+          "scheduler": {
+            "prefill": [
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                0
+              ]
+            ],
+            "decode": [],
+            "total_tokens": 320
+          },
+          "dispatch": {
+            "mode": "NONE",
+            "physical_rows": 320,
+            "eligible": false
+          }
+        },
+        {
+          "scheduler": {
+            "prefill": [
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ],
+              [
+                40,
+                0
+              ]
+            ],
+            "decode": [],
+            "total_tokens": 400
+          },
+          "dispatch": {
+            "mode": "NONE",
+            "physical_rows": 400,
+            "eligible": false
+          }
+        }
+      ]
+    }
+  },
+  "scope": "Natural prefill operation accuracy and actual CLI cache workflow; no end-to-end simulator/RF accuracy or cross-architecture claim",
+  "primary_timer": "Production Profiler._profile_with_batched_cuda_graph: warmup5,10 calls/graph,20 profile_runs -> first two measurements; six independent blocks retained for variability",
+  "study_only_changes": [
+    "Natural prompt batches/iteration",
+    "Read-only tensor sidecars excluded from device-work attribution",
+    "Constant input-key recipe-on control"
+  ],
+  "shared_cache_note": "Original tile/exact/off reuse 2320 normal-CLI non-MoE timing rows, with all MoE signatures/relations/timings removed from seed. Held-out policies start from corresponding original-policy DB, including MoE rows. Do not compare whole-job walltimes across arms.",
+  "sha256": {
+    "workloads.json": "733a93a6541fc12ff0fa4670fa3942aef9249c086ced8118646dfcc0df8937fe",
+    "dataset-sources.json": "6aa91ac870efdeed518b2a3adbd54ff48cafd68b6151b9adfc1d7102e836a23d",
+    "natural_harness.py": "a1d4201e7c2552f85dfac351d9a3658e29ca6a038aa95f65f75020b6e625622f",
+    "oracle.py": "f7a34a3fefe43a0b9a10577b7966f2ed0aa4c58b14ba3cb785063f381559db04",
+    "prepare_arms.py": "d39a73db620760c8224bf0a9dfc3ced568b379e7e20ce71c1273625a59e6eec1",
+    "parse_signatures.py": "aba899e7b22d3055807137cbe36adb34add7ce153efbc91a89b0433a3a07abf5",
+    "run_workflow.py": "5dd9f872c676b9d9f0a8cdebda029877facdf9b1a1a7cd2ba33ee8776daaa026",
+    "score.py": "7edd691159b5bad43b93b0aea23e0bc62ac3ff67bc1a7e36a59872d092228fa6",
+    "source/doolyprof/run/run-tracer.py": "b6db6ec7696f051920b68a1d47d2b67b9d46d3e063662ac1da85131cb6a8a921",
+    "source/doolyprof/profiler/input_regimes.py": "4f5e9252ceeee69a5ceca806d8d95b51f0e7f6a1e4356faba8a92d5f43f35de9",
+    "source/doolyprof/tracer/input_work_capture.py": "ab53348b327e7e6d6731d2981508428546c8857a8afe383f11a3a3318fdaf889"
+  },
+  "fresh_candidate_cli": {
+    "passed": true,
+    "normal_unmodified_cli": true,
+    "natural_moe_records": 48,
+    "new_exact_low_active_records": 48,
+    "rows": 1225,
+    "repeat_added_rows": 0,
+    "export_verify_import": true,
+    "timing_scope": "Functional-only contended GPU2; not included in accuracy results"
+  },
+  "fresh_candidate_production_sha256": "9f599855cb6191fa2fe90b01012af22152cc3ba83a39a58255563dcd013b41e7",
+  "candidate": {
+    "minimum_active_experts_for_four_expert_sharing": 96,
+    "selection": "Original-model development data only; held-out accuracy not used to choose threshold",
+    "production_change": "observe_moe_counts selects exact active counts below96; old constructors/keys remain readable"
+  },
+  "timing_contended": false,
+  "timing_monitor_samples": 16088,
+  "historical_cpu_policy_replay": {
+    "scope": "New CPU cache-policy replay of historical GPU measurements; not fresh GPU validation",
+    "summary": {
+      "silu_all": {
+        "observations": 702,
+        "additional_gt5_misses": 0,
+        "fixed_gt5_misses": 0,
+        "baseline": {
+          "new_profiles": 140,
+          "mean_error_pct": 0.7501502358502192,
+          "median_error_pct": 0.4503676801927148,
+          "max_error_pct": 6.755530715271119,
+          "gt5": 7,
+          "gt10": 0
+        },
+        "aliases": {
+          "new_profiles": 118,
+          "mean_error_pct": 0.8473745421998643,
+          "median_error_pct": 0.49277979138176997,
+          "max_error_pct": 6.755530715271119,
+          "gt5": 7,
+          "gt10": 0
+        }
+      },
+      "silu_natural": {
+        "observations": 198,
+        "additional_gt5_misses": 0,
+        "fixed_gt5_misses": 0,
+        "baseline": {
+          "new_profiles": 28,
+          "mean_error_pct": 0.5269890558783481,
+          "median_error_pct": 0.3438664992348517,
+          "max_error_pct": 2.820348666403305,
+          "gt5": 0,
+          "gt10": 0
+        },
+        "aliases": {
+          "new_profiles": 28,
+          "mean_error_pct": 0.5269890558783481,
+          "median_error_pct": 0.3438664992348517,
+          "max_error_pct": 2.820348666403305,
+          "gt5": 0,
+          "gt10": 0
+        }
+      },
+      "moe_routing_controls": {
+        "observations": 721,
+        "additional_gt5_misses": 0,
+        "fixed_gt5_misses": 40,
+        "baseline": {
+          "new_profiles": 198,
+          "mean_error_pct": 1.235573802408884,
+          "median_error_pct": 0.4326142299505342,
+          "max_error_pct": 18.441368028783643,
+          "gt5": 40,
+          "gt10": 28
+        },
+        "aliases": {
+          "new_profiles": 229,
+          "mean_error_pct": 0.644984830199111,
+          "median_error_pct": 0.3942566886105725,
+          "max_error_pct": 4.162890730273883,
+          "gt5": 0,
+          "gt10": 0
+        }
+      },
+      "moe_partial_controls": {
+        "observations": 840,
+        "additional_gt5_misses": 0,
+        "fixed_gt5_misses": 210,
+        "baseline": {
+          "new_profiles": 18,
+          "mean_error_pct": 4.283596685689135,
+          "median_error_pct": 3.1394652965487158,
+          "max_error_pct": 17.29249563981413,
+          "gt5": 210,
+          "gt10": 97
+        },
+        "aliases": {
+          "new_profiles": 134,
+          "mean_error_pct": 1.5130144212095893,
+          "median_error_pct": 1.5514229284800563,
+          "max_error_pct": 4.566105382946439,
+          "gt5": 0,
+          "gt10": 0
+        }
+      },
+      "moe_natural_supported": {
+        "observations": 27,
+        "additional_gt5_misses": 0,
+        "fixed_gt5_misses": 0,
+        "baseline": {
+          "new_profiles": 27,
+          "mean_error_pct": 0.15059300788754257,
+          "median_error_pct": 0.1339806748563488,
+          "max_error_pct": 0.4528089812863678,
+          "gt5": 0,
+          "gt10": 0
+        },
+        "aliases": {
+          "new_profiles": 27,
+          "mean_error_pct": 0.15059300788754257,
+          "median_error_pct": 0.1339806748563488,
+          "max_error_pct": 0.4528089812863678,
+          "gt5": 0,
+          "gt10": 0
+        }
+      },
+      "moe_natural_all": {
+        "observations": 66,
+        "additional_gt5_misses": 0,
+        "fixed_gt5_misses": 0,
+        "baseline": {
+          "new_profiles": 52,
+          "mean_error_pct": 0.4895235476640023,
+          "median_error_pct": 0.23338278634633114,
+          "max_error_pct": 7.324920547479852,
+          "gt5": 1,
+          "gt10": 0
+        },
+        "aliases": {
+          "new_profiles": 52,
+          "mean_error_pct": 0.4895235476640023,
+          "median_error_pct": 0.23338278634633114,
+          "max_error_pct": 7.324920547479852,
+          "gt5": 1,
+          "gt10": 0
+        }
+      }
+    },
+    "original_audit_scope": "CPU actual comparator+SQLite audit fed fresh GPU evidence; MoE synthetic counts are exact native profiling inputs, not an independent recipe-error or full-model accuracy result"
+  },
+  "workflow_scope_limit": "CLI integration and complete MoE exact-key/row coverage verified, not whole-model operation coverage; existing Attention state-hash rejections occur in baseline and candidate resolver logs.",
+  "focused_cpu_tests": {
+    "passed": 68,
+    "scope": "input regimes, replay, noninterference, execution fingerprint and geometry"
+  },
+  "production_candidate_sha256": {
+    "doolyprof/profiler/input_regimes.py": "9f599855cb6191fa2fe90b01012af22152cc3ba83a39a58255563dcd013b41e7",
+    "doolyprof/tests/input_regimes_test.py": "5a4f40bb0373771ff1ff1d1bac78c9d51718962c3e6fd0297602d18e1cad713d"
+  },
+  "selector_equality_checked_against_gpu_counts": 1632,
+  "flags_by_phase": {
+    "capture": {
+      "DOOLY_EXECUTION_FINGERPRINT": "1",
+      "DOOLY_INPUT_REGIMES": "1"
+    },
+    "input_aware_profile": {
+      "DOOLY_EXECUTION_FINGERPRINT": "1",
+      "DOOLY_INPUT_REGIMES": "1"
+    },
+    "off_profile_control": {
+      "DOOLY_EXECUTION_FINGERPRINT": "1",
+      "DOOLY_INPUT_REGIMES": "0",
+      "trace_transform": "Only input-work metadata removed from same actual GPU events; capture flags unchanged"
+    }
+  },
+  "profile_runtime_stack": {
+    "backend": "FLASH_ATTN-fa2",
+    "device": "nvidia-a100-80gb-pcie",
+    "doolyprof_revision": "d072b3aefa7c3b5548cf941d94c2a33ecdd7f538",
+    "driver": "580.178.04",
+    "engine": "vllm-0.17.1",
+    "gpu_name": "NVIDIA A100 80GB PCIe",
+    "python": "3.10.12",
+    "versions": {
+      "flashinfer-python": "0.6.4",
+      "numpy": "2.2.6",
+      "nvidia-cuda-runtime-cu12": "12.8.90",
+      "nvidia-nccl-cu12": "2.27.5",
+      "torch": "2.10.0",
+      "transformers": "4.57.6",
+      "triton": "3.6.0",
+      "vllm": "0.17.1"
+    },
+    "token_budget": 521
+  }
+}

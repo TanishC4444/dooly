@@ -232,7 +232,7 @@ def moe_record_from_counts(
 
 
 def observe_moe_counts(counts, tokens, top_k):
-    """Choose only the empirically validated large-MARLIN work partitions."""
+    """Choose bounded MARLIN sharing; smaller active footprints remain exact."""
     _integer(tokens, "tokens", 1)
     _integer(top_k, "top_k", 1)
     if 256 <= tokens <= 512 and len(counts) == 128 and top_k == 8:
@@ -240,7 +240,7 @@ def observe_moe_counts(counts, tokens, top_k):
         if active == 128:
             return moe_record_from_counts(counts, tokens, top_k, tile_bucket_size=4)
         return moe_record_from_counts(
-            counts, tokens, top_k, active_bucket_size=4 if active >= 64 else 1
+            counts, tokens, top_k, active_bucket_size=4 if active >= 96 else 1
         )
     return moe_record_from_counts(counts, tokens, top_k)
 

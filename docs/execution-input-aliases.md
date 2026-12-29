@@ -1,5 +1,11 @@
 # Validated input-work sharing and MoE active footprints
 
+> Natural-routing follow-up: new captures now keep exact active counts below
+> **96**, retaining four-expert sharing at 96–127. See the
+> [natural and held-out workflow validation](execution-input-natural-validation.md).
+> This document preserves the earlier d072b3a study and its historical tables;
+> its 64-expert sharing boundary is superseded for new captures.
+
 This follow-up starts from commit
 `32a6bcf44f39b45fc51125c6031dfbd0b8633968`. It changes the two operation-specific
 input-work helpers/capture call, focused tests and documentation. Generic
